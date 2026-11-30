@@ -12,7 +12,9 @@ no libraries.
 
 ## Play it
 
-**Double-click `index.html`.** That is the whole installation.
+**Play online: <https://dev-gu.github.io/Hog-wall-Tower-defence/>**
+
+Or **double-click `index.html`**. That is the whole installation.
 
 - Works offline from `file://` in current Chrome, Edge, Firefox and Safari.
 - No build step, no package install, no network requests.
