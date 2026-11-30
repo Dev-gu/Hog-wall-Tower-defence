@@ -1,0 +1,8 @@
+# QA artefacts and local tooling are not part of the game
+qa/
+qa-tools/node_modules/
+qa-tools/package-lock.json
+.freebuff/
+*.log
+.DS_Store
+Thumbs.db
