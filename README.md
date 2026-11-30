@@ -132,7 +132,7 @@ because nothing was spent.
 - Fixed 60 Hz simulation with interpolated rendering, clamped frame gaps, 1×/2× speed.
 - Seeded PRNG split into gameplay and visual streams; runs are reproducible.
 - Pooled enemies, projectiles and particles with O(1) free lists, plus pooled damage
-  numbers; cached static terrain and shadow sprites; no per-frame entity or draw-list
+  numbers; cached static terrain and shadow sprites; no per-frame enemy or depth-sort
   allocation in the hot path.
 - **Swarm rendering:** above 150 live Bramblekin, normal enemies switch to baked animation
   frames (one `drawImage` each) while bosses keep full vector detail; health bars and status
@@ -198,7 +198,8 @@ node qa-tools/boss-look.js        # boss bar + stomp telegraph
 node qa-tools/file-check.js       # boots index.html over file:// and checks for errors
 node qa-tools/perf.js             # stress: spawn, sim and draw at 100/400/800 enemies
 node qa-tools/swarm-frames.js     # live rAF cadence at 400/800 enemies
-node qa-tools/pool-check.js       # pooling, stale-target and side-panel regression checks
+node qa-tools/pool-check.js       # pooling, stale-target, layout and scene-reset checks
+node qa-tools/pages-check.js      # live GitHub Pages boot check
 ```
 
 The page also self-tests without the harness:

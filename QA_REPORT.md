@@ -1,7 +1,8 @@
 # HOGWALL — QA report
 
 **Verdict: ship.** No open CRITICAL or MAJOR defects. All findings below were fixed and
-re-verified. Limitations are listed at the end.
+re-verified, including two cross-scene regressions found in the final audit. Limitations
+are listed at the end.
 
 ## Method
 
@@ -40,6 +41,8 @@ re-verified. Limitations are listed at the end.
 | 19 | POLISH | Bosses were the same visual size as brutes | Boss art scaled 1.45×; badges and warning markers offset to match |
 | 20 | POLISH | Target-mode buttons and settings rows had uneven widths/spacing | Fixed widths and spacing |
 | 21 | MAJOR | Enemy pooling could leave `hoverEnemy` pointing at a recycled object whose `def` was cleared, crashing the tooltip draw | Guarded the hover reference and verified the full Playwright flow is error-free |
+| 22 | MAJOR | The cached layout outlived the scene: re-entering play left `uiRects` empty until a platform was selected, so top-bar hover and click-through were wrong | Invalidated the cache in `PlayScene.enter`; `pool-check` now asserts a second entry rebuilds three HUD hitboxes |
+| 23 | MAJOR | Active projectiles survived a level change and could splash the next match | `Match` now clears the projectile pool on construction; `pool-check` switches levels with a live shot and asserts the pool is full |
 
 ## Balance results (reference bot, 14-tower plan, abilities used)
 
@@ -79,11 +82,12 @@ early has more headroom, so these numbers are a floor, not a ceiling.
   at 400 and 11 ms at 800 (one startup outlier). Tight-loop draw samples occasionally pause
   ~100 ms in headless Chrome; the live cadence is the representative figure.
 - Saturated worst case (800 enemies, a third damaged and mid hit-flash, all slowed/burning/
-  stunned, 720 particles, 240 projectiles): **~5.2 ms median / ~16.2 ms mean** world draw.
+  stunned, 720 particles, 240 projectiles): **~5.2–5.3 ms median** world draw; means of
+  13–16 ms vary with headless flush timing.
   The old `ctx.filter` hit-flash path was removed after it produced an 820 ms stall at 100
   hit-flashed vector enemies.
 - Spawn throughput improved to ~0.3–0.5 µs/enemy with recycled objects; no per-frame enemy
-  or draw-list allocation. Tests: `qa-tools/perf.js`, `qa-tools/swarm-frames.js`,
+  or depth-sort allocation. Tests: `qa-tools/perf.js`, `qa-tools/swarm-frames.js`,
   `qa-tools/pool-check.js`.
 - Stress harness: `node qa-tools/perf.js` (medians and p95 at 100/400/800 enemies, clean and
   saturated FX) and `node qa-tools/swarm-frames.js` (live cadence). Both are development-only
@@ -112,4 +116,5 @@ early has more headroom, so these numbers are a floor, not a ceiling.
 `report.json`, `state-report.json` and `balance-*.json`.
 
 Pooling regression checks: `node qa-tools/pool-check.js` covers recycled status reset,
-stale projectile targets, the side-panel hitbox after building, and free-list uniqueness.
+stale projectile targets, the side-panel hitbox after building, re-entry HUD rebuilding,
+level-change projectile clearing, and free-list uniqueness.

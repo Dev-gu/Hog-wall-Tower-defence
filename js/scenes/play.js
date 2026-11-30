@@ -36,6 +36,9 @@ const PlayScene = {
     this.hoverEnemy = null;
     this.alpha = 0;
     this.uiRects = [];
+    // Invalidate the layout cache: this scene object is reused across matches.
+    this.L = null;
+    this.towerDrawOpts = { match: null, showAuraRing: false, showPips: true };
     this.hintDismissed = false;
     this.computeLayout();
     UI.focusId = null;
@@ -461,7 +464,11 @@ const PlayScene = {
         const p = item.o;
         Art.prop(ctx, p.kind, p.x, p.y, p.scale, p.flip, p.seed, this.t);
       } else if (item.kind === 'tower') {
-        item.o.draw(ctx, this.t, { match: this.match, showAuraRing: this.match.selectedPlatform === item.o.platform });
+        const opts = this.towerDrawOpts;
+        opts.match = this.match;
+        opts.showAuraRing = this.match.selectedPlatform === item.o.platform;
+        opts.showPips = true;
+        item.o.draw(ctx, this.t, opts);
       } else {
         item.o.draw(ctx, this.alpha, this.t, swarm);
       }

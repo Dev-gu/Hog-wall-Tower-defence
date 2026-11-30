@@ -47,8 +47,9 @@ No stubs, no TODOs, no placeholder art. Remaining work is optional polish, liste
    shadow sprite, O(1) enemy/projectile/particle pools, allocation-free depth sorting,
    simplified dense-wave status bars, batched pellet drawing and squared-distance queries.
    Result: ~2.5 ms median world draw at 800 enemies, 5.6 ms live frame cadence. Fixed
-   pooled-tooltip, stale-projectile, side-panel-hitbox and shard-rotation regressions found
-   by the audit, and replaced the `ctx.filter` hit flash with an additive overlay.
+   pooled-tooltip, stale-projectile, side-panel-hitbox, cross-scene HUD/projectile reset
+   and shard-rotation regressions found by the audits, and replaced the `ctx.filter` hit
+   flash with an additive overlay.
 
 ## Numbers
 

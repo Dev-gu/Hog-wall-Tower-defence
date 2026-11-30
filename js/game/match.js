@@ -73,6 +73,7 @@ class Match {
     this.buildPulse = 0;
     this.score = 0;
     Projectiles.init();
+    Projectiles.clear();
     Particles.clear();
   }
 

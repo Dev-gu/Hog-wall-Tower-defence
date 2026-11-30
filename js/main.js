@@ -265,13 +265,15 @@ const Game = {
     this.hitStop = Math.max(this.hitStop, t);
   },
 
+  _shakeOffset: { x: 0, y: 0 },
+
   shakeOffset() {
-    if (this.trauma <= 0) return { x: 0, y: 0 };
+    const out = this._shakeOffset;
+    if (this.trauma <= 0) { out.x = 0; out.y = 0; return out; }
     const amt = this.trauma * this.trauma * 26;
-    return {
-      x: (Math.sin(this.time * 71.3) + Math.sin(this.time * 39.7)) * 0.5 * amt,
-      y: (Math.cos(this.time * 61.1) + Math.sin(this.time * 47.3)) * 0.5 * amt
-    };
+    out.x = (Math.sin(this.time * 71.3) + Math.sin(this.time * 39.7)) * 0.5 * amt;
+    out.y = (Math.cos(this.time * 61.1) + Math.sin(this.time * 47.3)) * 0.5 * amt;
+    return out;
   },
 
   reduceFX() {

@@ -105,6 +105,26 @@ const BASE = process.argv[2] || 'http://127.0.0.1:8731/index.html';
     check('particle free unique', Particles.free.length === 720 && new Set(Particles.free).size === 720,
       'free=' + Particles.free.length + ' unique=' + new Set(Particles.free).size);
 
+    // 5. Re-entering play (same scene object) must rebuild the HUD hitboxes.
+    Game.setScene('title', {}, true);
+    Game.setScene('play', { levelId: 'l2' }, true);
+    const play2 = Game.scene;
+    play2.paused = true;
+    check('second entry layout', play2.uiRects.length === 3 && play2.pointOverUI(300, 30),
+      'rects=' + play2.uiRects.length + ' overTop=' + play2.pointOverUI(300, 30));
+
+    // 6. Switching matches must clear the previous match's active projectiles.
+    const m2 = play2.match;
+    const lane2 = play2.level.lanes[0];
+    const e2 = m2.spawnEnemy('sprout', lane2, lane2.length * 0.3);
+    const sceneShot = Projectiles.fire({
+      kind: 'mud', x: e2.x - 20, y: e2.y, target: e2, speed: 30, damage: 1, splash: 30, life: 10
+    });
+    check('scene shot active', !!sceneShot && sceneShot.active === true);
+    Game.setScene('play', { levelId: 'l3' }, true);
+    check('projectiles cleared on scene change', Projectiles.free.length === 260,
+      'free=' + Projectiles.free.length);
+
     return { failures, errors: Game.lastError ? [Game.lastError] : [] };
   });
 
