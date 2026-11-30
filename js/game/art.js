@@ -152,6 +152,16 @@ const Art = {
     });
   },
 
+  /** Last-resort ground if an offscreen terrain canvas cannot be allocated. */
+  drawFallbackGround(ctx, level) {
+    const th = level.themeDef;
+    ctx.fillStyle = th.ground;
+    ctx.fillRect(0, 0, 1920, 1080);
+    for (let i = 0; i < level.lanes.length; i++) {
+      Art.drawRoad(ctx, level.lanes[i].world, th);
+    }
+  },
+
   drawRoad(g, world, th) {
     const pathFn = (c) => {
       c.beginPath();

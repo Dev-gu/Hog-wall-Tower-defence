@@ -15,7 +15,7 @@ low-end memory/crash hardening. Limitations are listed at the end.
 | State | `qa-tools/stateqa.js`: corrupt save, settings persistence, blur auto-pause, right-click cancel, unlock chain, endless score save, progress reset |
 | Balance | `qa-tools/balance.js`: bot plays all 12 levels on all three difficulties |
 | Performance | Headless Chrome, 1920×1080, late waves, frame-time overlay and 10 s sample |
-| Constraints | 4K DPR-2, 64 MB simulated GPU memory with `--disable-gpu`, and 6× CPU throttling |
+| Constraints | 4K-CSS/DPR-2 surface, software rendering with a 64 MB GPU-memory flag, and 6× CPU throttling |
 
 ## Issues found and fixed
 
@@ -46,7 +46,7 @@ low-end memory/crash hardening. Limitations are listed at the end.
 | 23 | MAJOR | Active projectiles survived a level change and could splash the next match | `Match` now clears the projectile pool on construction; `pool-check` switches levels with a live shot and asserts the pool is full |
 | 24 | MINOR | The first dense frame built 120 px sprite canvases mid-render (13.6 / 19.5 / 22.4 ms cold at 151 / 400 / 800) | Prewarm all 156 normal frames on first level entry (~8 ms); first 800-enemy frame now ~2.5 ms; `perf.js` reports prewarm cost |
 | 25 | MINOR | The Root Hulk mini-boss used swarm sprites while presented as boss-class | Excluded `miniBoss` from LOD; bosses and the mini-boss keep full vector detail |
-| 26 | MAJOR | A 4K DPR-2 display allocated a 7680×4320 canvas (132 MB), and 12 terrain canvases plus 156 sprite canvases could exhaust low-end graphics memory | Capped the backing store at 3840×2160, limited terrain to 3 LRU entries, and packed each enemy type into one sheet (12 canvases); verified with 64 MB simulated GPU memory |
+| 26 | MAJOR | A 4K-CSS/DPR-2 surface (8K physical) allocated a 7680×4320 canvas (132 MB), and 12 terrain canvases plus 156 sprite canvases could exhaust low-end graphics memory | Capped the backing store at 3840×2160, limited terrain to 3 LRU entries, and packed each enemy type into one sheet (12 canvases); verified under software rendering with a 64 MB GPU-memory flag |
 | 27 | MINOR | Any render exception stopped the animation loop and left a frozen screen; audio-node failure could abort a frame | `Game.frame` now catches exceptions and shows a reload card; sprite sheets fall back to vector art; audio failures disable audio instead of throwing |
 
 ## Balance results (reference bot, 14-tower plan, abilities used)
@@ -92,11 +92,11 @@ early has more headroom, so these numbers are a floor, not a ceiling.
 - Saturated worst case (800 enemies, a third damaged and mid hit-flash, all slowed/burning/
   stunned, 720 particles, 240 projectiles): **~5.1–5.4 ms median** world draw; means of
   13–17 ms vary with headless flush timing.
-- **Low-end safety:** the 4K/DPR-2 backing store is capped at 3840×2160 (33 MB instead of
-  132 MB), terrain holds 3 levels in an LRU (25 MB instead of 100 MB), and swarm art uses
-  12 sheets instead of 156 canvases (each at most 1440×240). Stress run with 64 MB simulated
-  GPU memory, software rendering and 6× CPU throttle: 12 level loads, 800 enemies, **no page
-  crash and no errors**.
+- **Low-end safety:** the high-DPI backing store is capped at 3840×2160 (33 MB instead of
+  132 MB for a 4K-CSS/DPR-2 surface), terrain holds 3 levels in an LRU (25 MB instead of
+  100 MB), and swarm art uses 12 sheets instead of 156 canvases (each at most 1440×240).
+  Stress run with software rendering, a 64 MB GPU-memory flag and 6× CPU throttle: 12 level
+  loads, 800 enemies, **no page crash and no errors**.
   The old `ctx.filter` hit-flash path was removed after it produced an 820 ms stall at 100
   hit-flashed vector enemies.
 - Spawn throughput improved to ~0.3–0.5 µs/enemy with recycled objects; no per-frame enemy
@@ -131,4 +131,5 @@ early has more headroom, so these numbers are a floor, not a ceiling.
 
 Pooling regression checks: `node qa-tools/pool-check.js` covers recycled status reset,
 stale projectile targets, the side-panel hitbox after building, re-entry HUD rebuilding,
-level-change projectile clearing, and free-list uniqueness.
+level-change projectile clearing, forced offscreen-context failure (vector art plus
+procedural ground, no fatal card), and free-list uniqueness.

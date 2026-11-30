@@ -356,7 +356,8 @@ const PlayScene = {
     const sh = Game.shakeOffset();
     ctx.save();
     ctx.translate(sh.x, sh.y);
-    ctx.drawImage(this.terrain, 0, 0, 1920, 1080);
+    if (this.terrain) ctx.drawImage(this.terrain, 0, 0, 1920, 1080);
+    else Art.drawFallbackGround(ctx, this.level);
     Art.airLanes(ctx, this.level, this.t);
 
     // Drifting pollen keeps the meadow from feeling like a still image.

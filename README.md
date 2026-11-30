@@ -142,8 +142,8 @@ because nothing was spent.
   live cadence is **~5.6 ms/frame**. All 156 normal-enemy frames are prewarmed once on first
   level entry (~4–5 ms headless), so the first dense frame costs ~2.5 ms instead of building
   canvases mid-wave. Gameplay, hitboxes, damage and targeting are unchanged.
-- **Low-end safety:** the backing store is capped at 3840×2160 (about 33 MB) even on a 4K
-  DPR-2 display, where it used to ask for 7680×4320 (132 MB). Only three level terrains are
+- **Low-end safety:** the backing store is capped at 3840×2160 (about 33 MB). A 4K-CSS
+  surface at DPR 2 (8K physical) used to ask for 7680×4320 (132 MB). Only three level terrains are
   cached (~25 MB instead of ~100 MB), swarm art is one sheet per enemy type (12 canvases
   rather than 156, each at most 1440×240), a sheet that cannot be allocated falls back to
   vector art, and a fatal render error shows a reload card instead of freezing.

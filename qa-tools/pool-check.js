@@ -125,6 +125,39 @@ const BASE = process.argv[2] || 'http://127.0.0.1:8731/index.html';
     check('projectiles cleared on scene change', Projectiles.free.length === 260,
       'free=' + Projectiles.free.length);
 
+    // 7. Offscreen-context failure must degrade to vector art and procedural
+    //    ground, not freeze or show the fatal card.
+    const nativeGet = HTMLCanvasElement.prototype.getContext;
+    Game.setScene('title', {}, true);
+    HTMLCanvasElement.prototype.getContext = function (type, opts) {
+      if (this.id === 'stage') return nativeGet.call(this, type, opts);
+      return null;
+    };
+    Art._enemySprites = Object.create(null);
+    Art._enemySheetFailed = Object.create(null);
+    Art.swarmPrewarmed = false;
+    Art._terrain = null;
+    Draw.clearCache();
+    Draw._shadowSprite = null;
+    Draw._shadowFailed = false;
+    let fallbackError = null;
+    try {
+      Game.setScene('play', { levelId: 'l2' }, true);
+      const p2 = Game.scene;
+      p2.briefing = false; p2.paused = true;
+      const m3 = p2.match;
+      m3.enemies.length = 0;
+      for (let i = 0; i < 200; i++) m3.spawnEnemy('sprout', lane, (i / 200) * lane.length * 0.8);
+      m3.swarm = true;
+      View.begin();
+      p2.drawWorld(View.ctx);
+    } catch (e) {
+      fallbackError = e;
+    }
+    HTMLCanvasElement.prototype.getContext = nativeGet;
+    check('offscreen fallback', !Game.fatal && !fallbackError && Game.scene.match.enemies.length === 200,
+      fallbackError ? fallbackError.message : ('fatal=' + Game.fatal + ' terrain=' + !!Game.scene.terrain));
+
     return { failures, errors: Game.lastError ? [Game.lastError] : [] };
   });
 

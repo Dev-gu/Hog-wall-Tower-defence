@@ -4,8 +4,8 @@
 const View = {
   LOGICAL_W: 1920,
   LOGICAL_H: 1080,
-  /* A 4K backing store is plenty for this game. Without a cap, a 4K display
-     at DPR 2 asks for 7680x4320 (132 MB) and can exhaust low-end GPUs. */
+  /* A 4K backing store is plenty for this game. Without a cap, a 4K-CSS
+     surface at DPR 2 asks for 7680x4320 (132 MB) and can exhaust low-end GPUs. */
   MAX_CANVAS_PIXELS: 3840 * 2160,
   canvas: null,
   ctx: null,

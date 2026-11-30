@@ -117,14 +117,17 @@ const Draw = {
   },
 
   _shadowSprite: null,
+  _shadowFailed: false,
 
   /** One baked radial sprite replaces a fresh gradient per shadow, which was
       costing milliseconds once a wave had hundreds of feet on the road. */
   shadowSprite() {
+    if (this._shadowFailed) return null;
     if (!this._shadowSprite) {
       const c = document.createElement('canvas');
       c.width = 128; c.height = 128;
       const g = c.getContext('2d');
+      if (!g) { this._shadowFailed = true; return null; }
       const grad = g.createRadialGradient(64, 64, 2, 64, 64, 62);
       grad.addColorStop(0, 'rgba(36,26,32,0.46)');
       grad.addColorStop(0.6, 'rgba(36,26,32,0.21)');
@@ -143,7 +146,15 @@ const Draw = {
     if (rx <= 0 || ry <= 0) return;
     const prev = ctx.globalAlpha;
     ctx.globalAlpha = prev * (alpha == null ? 1 : alpha);
-    ctx.drawImage(this.shadowSprite(), x - rx, y - ry, rx * 2, ry * 2);
+    const sprite = this.shadowSprite();
+    if (sprite) {
+      ctx.drawImage(sprite, x - rx, y - ry, rx * 2, ry * 2);
+    } else {
+      ctx.fillStyle = 'rgba(36,26,32,0.22)';
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
+      ctx.fill();
+    }
     ctx.globalAlpha = prev;
   },
 
@@ -365,15 +376,14 @@ const Draw = {
     c.width = Math.max(1, Math.ceil(w));
     c.height = Math.max(1, Math.ceil(h));
     const g = c.getContext('2d');
-    if (g) {
-      const prev = this.ctx;
-      try {
-        this.ctx = g;
-        g.translate(0, 0);
-        drawFn(g);
-      } finally {
-        this.ctx = prev;
-      }
+    if (!g) return null;
+    const prev = this.ctx;
+    try {
+      this.ctx = g;
+      g.translate(0, 0);
+      drawFn(g);
+    } finally {
+      this.ctx = prev;
     }
     this._cache[key] = c;
     this._cacheOrder.push(key);

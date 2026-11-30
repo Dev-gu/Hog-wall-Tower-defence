@@ -55,7 +55,7 @@ No stubs, no TODOs, no placeholder art. Remaining work is optional polish, liste
    Low-end follow-up: capped the backing store at 3840×2160, made terrain a 3-entry LRU,
    packed each enemy type into one sprite sheet, added vector fallback for failed sheets,
    disabled audio gracefully on node errors, and added a reload card for fatal render
-   exceptions. Verified with 64 MB simulated GPU memory, software rendering and 6× CPU
+   exceptions. Verified with software rendering, a 64 MB GPU-memory flag and 6× CPU
    throttle: 12 level loads and 800 enemies, no crash.
 
 ## Numbers

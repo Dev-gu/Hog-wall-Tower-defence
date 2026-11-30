@@ -86,7 +86,8 @@ const Game = {
       this._debugError = String(e.reason);
     });
 
-    this.setScene('title', {}, true);
+    try { this.setScene('title', {}, true); }
+    catch (e) { this.showFatal(e); return; }
     Audio.setVolumes(this.settings);
     const boot = document.getElementById('boot-msg');
     if (boot) boot.classList.add('hidden');
@@ -189,11 +190,16 @@ const Game = {
   activateScene(name, opts) {
     const next = this.scenes[name];
     if (!next) return;
-    if (this.scene && this.scene.exit) this.scene.exit();
-    this.scene = next;
-    this.sceneName = name;
-    this.pendingScene = null;
-    if (next.enter) next.enter(opts || {});
+    try {
+      if (this.scene && this.scene.exit) this.scene.exit();
+      this.scene = next;
+      this.sceneName = name;
+      this.pendingScene = null;
+      if (next.enter) next.enter(opts || {});
+    } catch (e) {
+      this.showFatal(e);
+      return;
+    }
     document.body.classList.toggle('in-game', name === 'play');
     if (View.canvas) View.canvas.className = name === 'play' ? 'playing' : '';
   },
