@@ -1221,7 +1221,8 @@ const Art = {
     const c = document.createElement('canvas');
     c.width = size * cols;
     c.height = size * rows;
-    const g = c.getContext('2d');
+    let g = null;
+    try { g = c.getContext('2d'); } catch (e) { g = null; }
     if (!g) { this._enemySheetFailed[key] = true; return null; }
     for (let i = 0; i < fps; i++) {
       const cx = (i % cols) * size;

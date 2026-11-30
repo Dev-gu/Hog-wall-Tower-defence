@@ -140,7 +140,7 @@ because nothing was spent.
   same headless harness at 800 enemies, the swarm path measures **~2.2–2.6 ms median world
   draw** (~6–7 ms mean) versus **~14–15 ms median / ~33–46 ms mean** with full vector art;
   live cadence is **~5.6 ms/frame**. All 156 normal-enemy frames are prewarmed once on first
-  level entry (~4–5 ms headless), so the first dense frame costs ~2.5 ms instead of building
+  level entry (~3–5 ms headless), so the first dense frame costs ~2–3 ms instead of building
   canvases mid-wave. Gameplay, hitboxes, damage and targeting are unchanged.
 - **Low-end safety:** the backing store is capped at 3840×2160 and 3840 px per dimension
   (about 33 MB). A 4K-CSS surface at DPR 2 (8K physical) used to ask for 7680×4320 (132 MB).

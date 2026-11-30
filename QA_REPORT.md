@@ -47,7 +47,7 @@ low-end memory/crash hardening. Limitations are listed at the end.
 | 24 | MINOR | The first dense frame built 120 px sprite canvases mid-render (13.6 / 19.5 / 22.4 ms cold at 151 / 400 / 800) | Prewarm all 156 normal frames on first level entry (~8 ms); first 800-enemy frame now ~2.5 ms; `perf.js` reports prewarm cost |
 | 25 | MINOR | The Root Hulk mini-boss used swarm sprites while presented as boss-class | Excluded `miniBoss` from LOD; bosses and the mini-boss keep full vector detail |
 | 26 | MAJOR | A 4K-CSS/DPR-2 surface (8K physical) allocated a 7680×4320 canvas (132 MB), and 12 terrain canvases plus 156 sprite canvases could exhaust low-end graphics memory | Capped the backing store at 3840×2160 and 3840 per dimension, limited terrain to 3 LRU entries, and packed each enemy type into one sheet (12 canvases); verified under software rendering with a 64 MB GPU-memory flag |
-| 27 | MINOR | Any render exception stopped the animation loop and left a frozen screen; audio-node failure could abort a frame | `Game.frame` now catches exceptions and shows a reload card; sprite sheets fall back to vector art; audio failures disable audio instead of throwing |
+| 27 | MINOR | Any render exception stopped the animation loop and left a frozen screen; audio-node failure could abort a frame | `Game.frame` now catches exceptions and shows a reload card; sprite sheets and terrain fall back on null or thrown offscreen contexts; audio failures disable audio instead of throwing |
 
 ## Balance results (reference bot, 14-tower plan, abilities used)
 
@@ -83,15 +83,15 @@ early has more headroom, so these numbers are a floor, not a ceiling.
 - **Swarm stress pass:** 800 simultaneous enemies, mixed types, stationary for repeatable
   measurement. Same harness, same run: **~2.2–2.6 ms median world draw** (~6–7 ms mean) in
   swarm mode versus **~14–15 ms median / ~33–46 ms mean** with full vector art forced.
-- **Cold start:** first level entry prewarms all 156 normal-enemy frames in **~4–5 ms** in the
-  headless harness; the first 800-enemy frame then measures **~2.5 ms**. Before prewarming,
+- **Cold start:** first level entry prewarms all 156 normal-enemy frames in **~3–5 ms** in the
+  headless harness; the first 800-enemy frame then measures **~2–3 ms**. Before prewarming,
   the first dense frame cost 13.6 / 19.5 / 22.4 ms at 151 / 400 / 800 enemies.
 - Live rAF sample of 290 frames at 400 and 800 enemies: **5.6 ms** cadence; maximum 5.7 ms
   at 400 and 11 ms at 800 (one startup outlier). Tight-loop draw samples occasionally pause
   ~100 ms in headless Chrome; the live cadence is the representative figure.
 - Saturated worst case (800 enemies, a third damaged and mid hit-flash, all slowed/burning/
-  stunned, 720 particles, 240 projectiles): **~5.1–5.4 ms median** world draw; means of
-  13–17 ms vary with headless flush timing.
+  stunned, 720 particles, 240 projectiles): **~5–6 ms median** world draw; means of 13–17 ms
+  vary with headless flush timing.
 - **Low-end safety:** the high-DPI backing store is capped at 3840×2160 and 3840 px per
   dimension (33 MB instead of 132 MB for a 4K-CSS/DPR-2 surface), terrain holds 3 levels in an
   LRU (25 MB instead of 100 MB), and swarm art uses 12 sheets instead of 156 canvases (each at
@@ -132,5 +132,5 @@ early has more headroom, so these numbers are a floor, not a ceiling.
 
 Pooling regression checks: `node qa-tools/pool-check.js` covers recycled status reset,
 stale projectile targets, the side-panel hitbox after building, re-entry HUD rebuilding,
-level-change projectile clearing, forced offscreen-context failure (vector art plus
-procedural ground, no fatal card), and free-list uniqueness.
+level-change projectile clearing, forced offscreen-context failure (null and thrown:
+vector art plus procedural ground, no fatal card), and free-list uniqueness.

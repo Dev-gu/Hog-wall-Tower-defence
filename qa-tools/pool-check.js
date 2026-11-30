@@ -158,6 +158,38 @@ const BASE = process.argv[2] || 'http://127.0.0.1:8731/index.html';
     check('offscreen fallback', !Game.fatal && !fallbackError && Game.scene.match.enemies.length === 200,
       fallbackError ? fallbackError.message : ('fatal=' + Game.fatal + ' terrain=' + !!Game.scene.terrain));
 
+    // 8. A thrown getContext must also degrade, not reach the fatal card.
+    Game.setScene('title', {}, true);
+    HTMLCanvasElement.prototype.getContext = function (type, opts) {
+      if (this.id === 'stage') return nativeGet.call(this, type, opts);
+      throw new Error('simulated canvas context failure');
+    };
+    Art._enemySprites = Object.create(null);
+    Art._enemySheetFailed = Object.create(null);
+    Art.swarmPrewarmed = false;
+    Draw.clearCache();
+    Draw._shadowSprite = null;
+    Draw._shadowFailed = false;
+    let throwError = null;
+    try {
+      Game.setScene('play', { levelId: 'l3' }, true);
+      const p3 = Game.scene;
+      p3.briefing = false; p3.paused = true;
+      const m4 = p3.match;
+      const lane3 = p3.level.lanes[0];
+      m4.enemies.length = 0;
+      for (let i = 0; i < 200; i++) m4.spawnEnemy('sprout', lane3, (i / 200) * lane3.length * 0.8);
+      m4.swarm = true;
+      View.begin();
+      p3.drawWorld(View.ctx);
+    } catch (e) {
+      throwError = e;
+    }
+    HTMLCanvasElement.prototype.getContext = nativeGet;
+    const throwCount = Game.scene && Game.scene.match ? Game.scene.match.enemies.length : -1;
+    check('thrown offscreen fallback', !Game.fatal && !throwError && throwCount === 200 && !document.getElementById('fatal-msg'),
+      throwError ? throwError.message : ('fatal=' + Game.fatal + ' count=' + throwCount + ' card=' + !!document.getElementById('fatal-msg')));
+
     return { failures, errors: Game.lastError ? [Game.lastError] : [] };
   });
 

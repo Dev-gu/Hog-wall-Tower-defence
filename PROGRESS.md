@@ -21,7 +21,7 @@ No stubs, no TODOs, no placeholder art. Remaining work is optional polish, liste
 | M12 | QA pass 1 — correctness | Done | 3 critical + 5 major fixed |
 | M13 | QA pass 2 — experience | Done | Full screenshot review, UI fixes |
 | M14 | QA pass 3 — craft | Done | Docs, dead-code sweep, final look |
-| M15 | Performance — swarm spawns | Done | 800 enemies at 2.2–2.6 ms median; 4–5 ms prewarm; `qa-tools/perf.js` |
+| M15 | Performance — swarm spawns | Done | 800 enemies at 2.2–2.6 ms median; 3–5 ms prewarm; `qa-tools/perf.js` |
 | M16 | Low-end crash hardening | Done | 4K + 3840px dimension caps, 3-terrain LRU, 12 sheets, vector/fatal fallbacks |
 
 ## Work log
@@ -47,7 +47,7 @@ No stubs, no TODOs, no placeholder art. Remaining work is optional polish, liste
    and 6 ms of per-enemy shadow gradients. Added swarm-mode baked enemy frames, a shared
    shadow sprite, O(1) enemy/projectile/particle pools, allocation-free depth sorting,
    simplified dense-wave status bars, batched pellet drawing and squared-distance queries.
-      Result: ~2.2–2.6 ms median world draw at 800 enemies, 5.6 ms live frame cadence, 4–5 ms
+      Result: ~2.2–2.6 ms median world draw at 800 enemies, 5.6 ms live frame cadence, 3–5 ms
    one-time sprite prewarm. Fixed pooled-tooltip, stale-projectile, side-panel-hitbox,
    cross-scene HUD/projectile reset and shard-rotation regressions found by the audits,
    and replaced the `ctx.filter` hit flash with an additive overlay.

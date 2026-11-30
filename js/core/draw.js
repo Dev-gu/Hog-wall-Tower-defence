@@ -126,7 +126,8 @@ const Draw = {
     if (!this._shadowSprite) {
       const c = document.createElement('canvas');
       c.width = 128; c.height = 128;
-      const g = c.getContext('2d');
+      let g = null;
+      try { g = c.getContext('2d'); } catch (e) { g = null; }
       if (!g) { this._shadowFailed = true; return null; }
       const grad = g.createRadialGradient(64, 64, 2, 64, 64, 62);
       grad.addColorStop(0, 'rgba(36,26,32,0.46)');
@@ -375,7 +376,8 @@ const Draw = {
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.ceil(w));
     c.height = Math.max(1, Math.ceil(h));
-    const g = c.getContext('2d');
+    let g = null;
+    try { g = c.getContext('2d'); } catch (e) { g = null; }
     if (!g) return null;
     const prev = this.ctx;
     try {
