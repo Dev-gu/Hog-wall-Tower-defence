@@ -26,6 +26,10 @@ const PlayScene = {
     this.drawCount = 0;
     this.terrain = Art.terrain(this.level);
     this.scenery = Art.scatter(this.level);
+    if (!Art.swarmPrewarmed) {
+      Art.swarmPrewarmed = true;
+      Art.prewarmEnemySprites(ENEMIES);
+    }
     this.dGold = this.match.gold;
     this.dHearts = this.match.hearts;
     this.lastGold = this.match.gold;
@@ -446,7 +450,6 @@ const PlayScene = {
     // does not allocate a thousand throwaway objects every frame.
     const swarm = this.match.swarm;
     const list = this.drawList;
-    const pool = this.drawPool;
     list.length = 0;
     this.drawCount = 0;
     for (let i = 0; i < this.scenery.length; i++) this.addDrawItem('prop', this.scenery[i], this.scenery[i].y);

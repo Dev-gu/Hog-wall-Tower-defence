@@ -19,7 +19,15 @@ const COUNTS = [100, 400, 800];
   await page.waitForTimeout(400);
 
   const out = [];
-  const spriteBuilds = () => page.evaluate(() => window.__spriteBuilds || 0);
+  // Measure the one-off sprite build cost on a cold cache; the game runs this
+  // during first level entry, so no dense frame pays for it.
+  const prewarm = await page.evaluate(() => {
+    Art._enemySprites = Object.create(null);
+    const t0 = performance.now();
+    const frames = Art.prewarmEnemySprites(ENEMIES);
+    return { ms: +(performance.now() - t0).toFixed(1), frames };
+  });
+  console.log('PREWARM ' + JSON.stringify(prewarm));
   for (const count of COUNTS) {
     const r = await page.evaluate(async ({ count }) => {
       const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -86,7 +94,10 @@ const COUNTS = [100, 400, 800];
       m.swarm = m.enemies.length > SWARM_THRESHOLD;
       Particles.lod = m.swarm ? 0.45 : 1;
       await pause(40);
-      for (let i = 0; i < 24; i++) play.drawWorld(View.ctx);
+      const tFirst = performance.now();
+      play.drawWorld(View.ctx);
+      const firstDraw = performance.now() - tFirst;
+      for (let i = 1; i < 24; i++) play.drawWorld(View.ctx);
       const countBefore = m.enemies.length;
       const drawTimes = [];
       for (let i = 0; i < 40; i++) {
@@ -196,6 +207,7 @@ const COUNTS = [100, 400, 800];
         simMs: +simMs.toFixed(3),
         clean: {
           draw: clean.draw,
+          first: +firstDraw.toFixed(2),
           mean: +clean.drawMean.toFixed(2),
           drawMin: clean.drawMin,
           drawP95: clean.drawP95,

@@ -1,8 +1,8 @@
 # HOGWALL — QA report
 
 **Verdict: ship.** No open CRITICAL or MAJOR defects. All findings below were fixed and
-re-verified, including two cross-scene regressions found in the final audit. Limitations
-are listed at the end.
+re-verified, including cross-scene resets and the cold-start/mini-boss findings from the
+final audit. Limitations are listed at the end.
 
 ## Method
 
@@ -43,6 +43,8 @@ are listed at the end.
 | 21 | MAJOR | Enemy pooling could leave `hoverEnemy` pointing at a recycled object whose `def` was cleared, crashing the tooltip draw | Guarded the hover reference and verified the full Playwright flow is error-free |
 | 22 | MAJOR | The cached layout outlived the scene: re-entering play left `uiRects` empty until a platform was selected, so top-bar hover and click-through were wrong | Invalidated the cache in `PlayScene.enter`; `pool-check` now asserts a second entry rebuilds three HUD hitboxes |
 | 23 | MAJOR | Active projectiles survived a level change and could splash the next match | `Match` now clears the projectile pool on construction; `pool-check` switches levels with a live shot and asserts the pool is full |
+| 24 | MINOR | The first dense frame built 120 px sprite canvases mid-render (13.6 / 19.5 / 22.4 ms cold at 151 / 400 / 800) | Prewarm all 156 normal frames on first level entry (~8 ms); first 800-enemy frame now ~2.5 ms; `perf.js` reports prewarm cost |
+| 25 | MINOR | The Root Hulk mini-boss used swarm sprites while presented as boss-class | Excluded `miniBoss` from LOD; bosses and the mini-boss keep full vector detail |
 
 ## Balance results (reference bot, 14-tower plan, abilities used)
 
@@ -76,13 +78,16 @@ early has more headroom, so these numbers are a floor, not a ceiling.
 - Headless Chrome, 1920×1080, normal late wave (~60 enemies, 14 towers): **~5.6 ms**
   average frame time, 123–180 FPS with vsync disabled, no frame spikes over 12 ms.
 - **Swarm stress pass:** 800 simultaneous enemies, mixed types, stationary for repeatable
-  measurement. Same harness, same run: **~2.5 ms median world draw** (~6.3 ms mean) in
-  swarm mode versus **~13.5 ms median / ~42.6 ms mean** with full vector art forced.
+  measurement. Same harness, same run: **~2.2–2.6 ms median world draw** (~6–7 ms mean) in
+  swarm mode versus **~13.5–14.5 ms median / ~42 ms mean** with full vector art forced.
+- **Cold start:** first level entry prewarms all 156 normal-enemy frames in **~8 ms** in the
+  headless harness; the first 800-enemy frame then measures **~2.5 ms**. Before prewarming,
+  the first dense frame cost 13.6 / 19.5 / 22.4 ms at 151 / 400 / 800 enemies.
 - Live rAF sample of 290 frames at 400 and 800 enemies: **5.6 ms** cadence; maximum 5.7 ms
   at 400 and 11 ms at 800 (one startup outlier). Tight-loop draw samples occasionally pause
   ~100 ms in headless Chrome; the live cadence is the representative figure.
 - Saturated worst case (800 enemies, a third damaged and mid hit-flash, all slowed/burning/
-  stunned, 720 particles, 240 projectiles): **~5.2–5.3 ms median** world draw; means of
+  stunned, 720 particles, 240 projectiles): **~5.2–5.4 ms median** world draw; means of
   13–16 ms vary with headless flush timing.
   The old `ctx.filter` hit-flash path was removed after it produced an 820 ms stall at 100
   hit-flashed vector enemies.

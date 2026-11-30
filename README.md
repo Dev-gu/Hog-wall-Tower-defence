@@ -135,11 +135,13 @@ because nothing was spent.
   numbers; cached static terrain and shadow sprites; no per-frame enemy or depth-sort
   allocation in the hot path.
 - **Swarm rendering:** above 150 live Bramblekin, normal enemies switch to baked animation
-  frames (one `drawImage` each) while bosses keep full vector detail; health bars and status
-  shapes simplify, and particle bursts scale down. In the same headless harness at 800
-  enemies, the swarm path measures **~2.5 ms median world draw** (~6.3 ms mean) versus
-  **~13.5 ms median / ~42.6 ms mean** with full vector art; live cadence is **~5.6 ms/frame**.
-  Gameplay, hitboxes, damage and targeting are unchanged.
+  frames (one `drawImage` each) while bosses and the Root Hulk mini-boss keep full vector
+  detail; health bars and status shapes simplify, and particle bursts scale down. In the
+  same headless harness at 800 enemies, the swarm path measures **~2.2–2.6 ms median world
+  draw** (~6–7 ms mean) versus **~13.5–14.5 ms median / ~42 ms mean** with full vector art;
+  live cadence is **~5.6 ms/frame**. All 156 normal-enemy frames are prewarmed once on first
+  level entry (~8 ms headless), so the first dense frame costs ~2.5 ms instead of building
+  canvases mid-wave. Gameplay, hitboxes, damage and targeting are unchanged.
 - Versioned save with validation, migration and an in-memory fallback.
 - Web Audio synthesis: pitch-jittered SFX through a compressed bus, plus a procedural
   two-layer score that starts on the first interaction.

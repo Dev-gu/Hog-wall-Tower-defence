@@ -281,7 +281,7 @@ class Enemy {
     Draw.shadowEllipse(x, shadowY, this.radius * (this.air ? 0.8 : 1.15), this.radius * 0.42, this.air ? 0.5 : 0.85);
 
     const blink = Math.sin(t * 2.4 + this.phase) > 0.975;
-    const useSprite = swarm && !def.boss;
+    const useSprite = swarm && !def.boss && !def.miniBoss;
     const ro = this.render;
     ro.t = t + this.bob;
     ro.scale = def.boss ? 1.45 : 1;

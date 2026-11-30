@@ -1190,32 +1190,60 @@ const Art = {
 
   /* ================= enemies ================= */
   /** Baked animation frames for dense waves. Normal Bramblekin only — bosses
-      keep their full vector detail. One drawImage per enemy instead of dozens
-      of paths is the difference between 40 ms and 2 ms at 800 enemies. */
+      and the Root Hulk mini-boss keep full vector detail. One drawImage per
+      enemy instead of dozens of paths is the difference between 40 ms and
+      2 ms at 800 enemies. */
   _enemySprites: Object.create(null),
   _enemySpriteSize: 120,
+  swarmPrewarmed: false,
+
+  _enemySprite(def, key, idx) {
+    let frames = this._enemySprites[key];
+    if (!frames) frames = this._enemySprites[key] = [];
+    let sprite = frames[idx];
+    if (sprite) return sprite;
+    const fps = def.air ? 24 : 12;
+    const size = this._enemySpriteSize;
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const g = c.getContext('2d');
+    g.translate(size / 2, size / 2);
+    Art.enemy(g, def, 0, 0, {
+      t: idx / fps, scale: 1, phase: 0,
+      rushing: def.tags.indexOf('fast') >= 0
+    });
+    frames[idx] = c;
+    return c;
+  },
 
   enemySwarm(ctx, def, x, y, o) {
     const fps = def.air ? 24 : 12;
     let idx = Math.floor((o.t || 0) * fps + (o.phase || 0) * 2.5) % fps;
     if (idx < 0) idx += fps;
     const key = o.type || def.shape;
-    let frames = this._enemySprites[key];
-    if (!frames) frames = this._enemySprites[key] = [];
-    let sprite = frames[idx];
+    const sprite = this._enemySprite(def, key, idx);
     const size = this._enemySpriteSize;
-    if (!sprite) {
-      const c = document.createElement('canvas');
-      c.width = size; c.height = size;
-      const g = c.getContext('2d');
-      g.translate(size / 2, size / 2);
-      Art.enemy(g, def, 0, 0, {
-        t: idx / fps, scale: 1, phase: 0,
-        rushing: def.tags.indexOf('fast') >= 0
-      });
-      sprite = frames[idx] = c;
-    }
     ctx.drawImage(sprite, x - size / 2, y - size / 2, size, size);
+  },
+
+  /** Build every normal enemy frame offscreen once, so the first dense wave
+      never constructs 120 px canvases in the middle of a render frame. */
+  prewarmEnemySprites(defs) {
+    const table = defs || ENEMIES;
+    const keys = Object.keys(table);
+    let built = 0;
+    for (let k = 0; k < keys.length; k++) {
+      const key = keys[k];
+      const def = table[key];
+      if (!def || def.boss || def.miniBoss) continue;
+      const fps = def.air ? 24 : 12;
+      let frames = this._enemySprites[key];
+      if (!frames) frames = this._enemySprites[key] = [];
+      for (let i = 0; i < fps; i++) {
+        if (!frames[i]) { this._enemySprite(def, key, i); built++; }
+      }
+    }
+    return built;
   },
 
   enemy(ctx, def, x, y, o) {
