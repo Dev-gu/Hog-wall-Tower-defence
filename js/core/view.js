@@ -1,0 +1,65 @@
+'use strict';
+/* HOGWALL — logical resolution, letterboxing, DPI handling. */
+
+const View = {
+  LOGICAL_W: 1920,
+  LOGICAL_H: 1080,
+  canvas: null,
+  ctx: null,
+  dpr: 1,
+  cssW: 0,
+  cssH: 0,
+  scale: 1,
+  ox: 0,
+  oy: 0,
+
+  init(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d', { alpha: false });
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    // Mobile orientation changes can report stale sizes for a frame.
+    window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 120));
+  },
+
+  resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const cssW = Math.max(320, window.innerWidth);
+    const cssH = Math.max(240, window.innerHeight);
+    this.dpr = dpr;
+    this.cssW = cssW;
+    this.cssH = cssH;
+    this.scale = Math.min(cssW / this.LOGICAL_W, cssH / this.LOGICAL_H);
+    this.ox = (cssW - this.LOGICAL_W * this.scale) / 2;
+    this.oy = (cssH - this.LOGICAL_H * this.scale) / 2;
+    this.canvas.width = Math.round(cssW * dpr);
+    this.canvas.height = Math.round(cssH * dpr);
+    this.canvas.style.width = cssW + 'px';
+    this.canvas.style.height = cssH + 'px';
+  },
+
+  /** Begin a logical-space frame: clears letterbox bars then sets the transform. */
+  begin() {
+    const ctx = this.ctx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#171015';
+    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    const s = this.scale * this.dpr;
+    ctx.setTransform(s, 0, 0, s, this.ox * this.dpr, this.oy * this.dpr);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.imageSmoothingEnabled = true;
+  },
+
+  /** Convert a pointer event to logical coordinates. */
+  pointFromEvent(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left - this.ox) / this.scale;
+    const y = (e.clientY - rect.top - this.oy) / this.scale;
+    return { x, y };
+  },
+
+  inside(x, y) {
+    return x >= 0 && y >= 0 && x <= this.LOGICAL_W && y <= this.LOGICAL_H;
+  }
+};

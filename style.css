@@ -1,0 +1,64 @@
+/* HOGWALL — page chrome only. The entire game is drawn on the canvas. */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #1b1318;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: system-ui, -apple-system, "Segoe UI", "Trebuchet MS", sans-serif;
+  color: #fff6e9;
+  cursor: default;
+}
+
+#stage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+#stage.playing { cursor: crosshair; }
+
+#boot-msg {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #f49c9e;
+  background: #1b1318;
+  transition: opacity 0.45s ease;
+  pointer-events: none;
+  z-index: 5;
+}
+
+#boot-msg.hidden { opacity: 0; }
+
+.noscript {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1b1318;
+  font-size: 22px;
+  padding: 40px;
+  text-align: center;
+  z-index: 10;
+}
+
+/* The canvas is the interface; nothing else should intercept input. */
+canvas:focus { outline: none; }

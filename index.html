@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>HOGWALL — Hold the Hollow</title>
+<meta name="description" content="HOGWALL: a hand-drawn vector tower defence game about pigs defending their truffle hollow from the Bramblekin." />
+<link rel="stylesheet" href="style.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23F49C9E'/%3E%3Cellipse cx='32' cy='36' rx='19' ry='15' fill='%23FFC9C1'/%3E%3Cellipse cx='32' cy='39' rx='8' ry='6' fill='%23DE7B84'/%3E%3Ccircle cx='27' cy='38' r='1.6' fill='%23241A20'/%3E%3Ccircle cx='37' cy='38' r='1.6' fill='%23241A20'/%3E%3Cpath d='M20 22l6 8-12 2zM44 22l-6 8 12 2z' fill='%23DE7B84'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <canvas id="stage" width="1920" height="1080" aria-label="HOGWALL game canvas"></canvas>
+  <div id="boot-msg">Sharpening pitchforks…</div>
+  <noscript>
+    <div class="noscript">HOGWALL needs JavaScript enabled to run.</div>
+  </noscript>
+
+  <!-- Engine -->
+  <script src="js/core/util.js"></script>
+  <script src="js/core/view.js"></script>
+  <script src="js/core/input.js"></script>
+  <script src="js/core/draw.js"></script>
+  <script src="js/core/audio.js"></script>
+  <script src="js/core/ui.js"></script>
+
+  <!-- Content data -->
+  <script src="js/data/palette.js"></script>
+  <script src="js/data/towers.js"></script>
+  <script src="js/data/enemies.js"></script>
+  <script src="js/data/levels.js"></script>
+
+  <!-- Art -->
+  <script src="js/game/art.js"></script>
+
+  <!-- Game -->
+  <script src="js/game/particles.js"></script>
+  <script src="js/game/projectile.js"></script>
+  <script src="js/game/enemy.js"></script>
+  <script src="js/game/tower.js"></script>
+  <script src="js/game/match.js"></script>
+
+  <!-- Scenes -->
+  <script src="js/scenes/title.js"></script>
+  <script src="js/scenes/levelselect.js"></script>
+  <script src="js/scenes/play.js"></script>
+  <script src="js/scenes/menus.js"></script>
+
+  <!-- Dev / boot -->
+  <script src="js/dev/autotest.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

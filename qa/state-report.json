@@ -1,0 +1,65 @@
+{
+  "corruptSave": {
+    "scene": "title",
+    "master": 0.75,
+    "stars": 0,
+    "error": null
+  },
+  "settingsPersist": {
+    "uiScale": 1.15,
+    "colorblind": true,
+    "reduceFX": true,
+    "damageNumbers": false,
+    "master": 0.2
+  },
+  "uiScale": 1.15,
+  "blurPaused": true,
+  "rightClickClears": true,
+  "progressSaved": {
+    "l1": {
+      "stars": 3,
+      "best": 950,
+      "cleared": true,
+      "difficulty": "hogmarshal"
+    },
+    "l2Unlocked": true,
+    "stars": 3
+  },
+  "nextLevel": {
+    "scene": "play",
+    "level": "l2"
+  },
+  "endless": {
+    "before": {
+      "waves": 9,
+      "score": 0,
+      "finished": false,
+      "enemies": 41,
+      "towers": 14
+    },
+    "best": 1900,
+    "saved": 1900
+  },
+  "reset": {
+    "stars": 0,
+    "l1": {
+      "stars": 0,
+      "best": 0,
+      "cleared": false
+    },
+    "best": 0
+  },
+  "perf": {
+    "fps": 125,
+    "frameMs": 5.6,
+    "towers": 14,
+    "enemies": 11,
+    "particles": null
+  },
+  "perfState": {
+    "wave": 8,
+    "towers": 14,
+    "enemies": 11
+  },
+  "errors": []
+}

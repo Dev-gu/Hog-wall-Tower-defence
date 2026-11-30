@@ -1,0 +1,258 @@
+{
+  "errors": [],
+  "console": [],
+  "failedRequests": [],
+  "steps": [
+    {
+      "step": "title loaded",
+      "at": "2026-11-30T08:17:59.585Z",
+      "scene": "title",
+      "fps": 180,
+      "err": null
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:17:59.629Z",
+      "file": "01-title"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:17:59.798Z",
+      "file": "02-title-hover"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:00.733Z",
+      "file": "03-levelselect"
+    },
+    {
+      "step": "level select",
+      "at": "2026-11-30T08:18:00.734Z",
+      "scene": "levels",
+      "levels": 12,
+      "unlocked": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:01.098Z",
+      "file": "04-levelselect-difficulty"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:02.289Z",
+      "file": "05-briefing"
+    },
+    {
+      "step": "briefing",
+      "at": "2026-11-30T08:18:02.290Z",
+      "scene": "play",
+      "level": "First Snort"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:02.974Z",
+      "file": "06-play-empty"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:03.457Z",
+      "file": "07-radial"
+    },
+    {
+      "step": "radial open",
+      "at": "2026-11-30T08:18:03.458Z"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:04.146Z",
+      "file": "08-built"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:04.891Z",
+      "file": "09-radial-second"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:05.463Z",
+      "file": "09-two-towers"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:11.514Z",
+      "file": "10-combat"
+    },
+    {
+      "step": "combat state",
+      "at": "2026-11-30T08:18:11.515Z",
+      "wave": 0,
+      "state": "wave",
+      "enemies": 7,
+      "gold": 215,
+      "hearts": 25,
+      "towers": 2,
+      "fps": 180
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:17.558Z",
+      "file": "11-combat-later"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:19.119Z",
+      "file": "12-speed"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:19.514Z",
+      "file": "13-pause"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:20.091Z",
+      "file": "14-settings-ingame"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:21.269Z",
+      "file": "15-tower-panel"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:21.847Z",
+      "file": "16-tower-upgraded"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:22.020Z",
+      "file": "17-enemy-tooltip"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:24.256Z",
+      "file": "26-victory"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:27.416Z",
+      "file": "27-defeat"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:30.018Z",
+      "file": "18-title-again"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:30.899Z",
+      "file": "19-codex-towers"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:31.471Z",
+      "file": "20-codex-enemies"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:32.216Z",
+      "file": "21-settings"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:32.960Z",
+      "file": "22-credits"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:44.042Z",
+      "file": "23-autotest"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:59.094Z",
+      "file": "24-autotest-late"
+    },
+    {
+      "step": "autotest",
+      "at": "2026-11-30T08:18:59.096Z",
+      "scene": "play",
+      "wave": 2,
+      "enemies": 10,
+      "towers": 7,
+      "gold": 22,
+      "hearts": 20,
+      "fps": 180,
+      "qa": {
+        "errors": 0,
+        "results": []
+      }
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:18:59.639Z",
+      "file": "25-size-1280x720"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:19:00.176Z",
+      "file": "25-size-1024x768"
+    },
+    {
+      "step": "screenshot",
+      "at": "2026-11-30T08:19:00.717Z",
+      "file": "25-size-900x1600"
+    }
+  ],
+  "screenshots": [
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\01-title.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\02-title-hover.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\03-levelselect.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\04-levelselect-difficulty.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\05-briefing.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\06-play-empty.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\07-radial.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\08-built.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\09-radial-second.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\09-two-towers.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\10-combat.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\11-combat-later.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\12-speed.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\13-pause.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\14-settings-ingame.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\15-tower-panel.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\16-tower-upgraded.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\17-enemy-tooltip.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\26-victory.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\27-defeat.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\18-title-again.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\19-codex-towers.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\20-codex-enemies.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\21-settings.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\22-credits.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\23-autotest.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\24-autotest-late.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\25-size-1280x720.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\25-size-1024x768.jpg",
+    "C:\\Users\\Aiden\\Desktop\\Tower defence\\qa\\25-size-900x1600.jpg"
+  ],
+  "runtime": {
+    "fps": 180,
+    "frameMs": 5.6,
+    "lastError": null,
+    "qaErrors": []
+  }
+}

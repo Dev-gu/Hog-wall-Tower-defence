@@ -1,0 +1,23 @@
+{
+  "difficulty": "piglet",
+  "results": [
+    {
+      "level": "l11",
+      "name": "Cinder Glade",
+      "won": true,
+      "finished": true,
+      "waves": 13,
+      "waveCount": 13,
+      "stars": 3,
+      "hearts": 20,
+      "maxHearts": 20,
+      "leaks": 0,
+      "kills": 277,
+      "towers": 14,
+      "gold": 372,
+      "time": 560,
+      "simSeconds": 560
+    }
+  ],
+  "errors": []
+}
