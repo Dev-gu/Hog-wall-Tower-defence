@@ -7,15 +7,20 @@ const Particles = {
   NUMBER_MAX: 64,
   items: [],
   numbers: [],
+  free: [],
+  lod: 1,
 
   init() {
     if (this.items.length) return;
+    this.free = [];
     for (let i = 0; i < this.MAX; i++) {
-      this.items.push({
+      const p = {
         active: false, kind: 'dot', x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0,
         life: 0, maxLife: 1, size: 4, color: '#FFF6E9', rot: 0, vr: 0,
         grav: 0, drag: 0, glow: false, alpha: 1, shrink: true
-      });
+      };
+      this.items.push(p);
+      this.free.push(p);
     }
     for (let i = 0; i < this.NUMBER_MAX; i++) {
       this.numbers.push({
@@ -26,16 +31,18 @@ const Particles = {
   },
 
   clear() {
-    for (let i = 0; i < this.items.length; i++) this.items[i].active = false;
+    this.free = [];
+    for (let i = 0; i < this.items.length; i++) {
+      this.items[i].active = false;
+      this.free.push(this.items[i]);
+    }
     for (let i = 0; i < this.numbers.length; i++) this.numbers[i].active = false;
+    this.lod = 1;
   },
 
   spawn(kind, x, y, o) {
     o = o || {};
-    let p = null;
-    for (let i = 0; i < this.items.length; i++) {
-      if (!this.items[i].active) { p = this.items[i]; break; }
-    }
+    const p = this.free.pop();
     if (!p) return null;
     p.active = true;
     p.kind = kind;
@@ -58,27 +65,28 @@ const Particles = {
     o = o || {};
     let n = o.count || 8;
     if (typeof Game !== 'undefined' && Game.reduceFX && Game.reduceFX()) n = Math.max(2, Math.round(n * 0.4));
+    if (this.lod < 1) n = Math.max(1, Math.round(n * this.lod));
     const color = o.color || PAL.paper;
     const speed = o.speed || 120;
     const spread = o.spread == null ? TAU : o.spread;
     const base = o.angle == null ? 0 : o.angle;
+    const po = {}; // reused per particle: spawn copies fields, never retains it
     for (let i = 0; i < n; i++) {
       const a = base + (FXRng() - 0.5) * spread;
       const sp = speed * (0.4 + FXRng() * 0.9);
       const kind = o.kind || (FXRng() < 0.5 ? 'dot' : 'shard');
-      this.spawn(kind, x + (FXRng() - 0.5) * (o.radius || 8), y + (FXRng() - 0.5) * (o.radius || 8), {
-        vx: Math.cos(a) * sp,
-        vy: Math.sin(a) * sp,
-        life: (o.life || 0.55) * (0.6 + FXRng() * 0.8),
-        size: (o.size || 4) * (0.6 + FXRng() * 0.8),
-        color: Array.isArray(color) ? color[Math.floor(FXRng() * color.length)] : color,
-        grav: o.grav == null ? 340 : o.grav,
-        drag: o.drag == null ? 2.2 : o.drag,
-        rot: FXRng() * TAU,
-        vr: (FXRng() - 0.5) * 12,
-        glow: o.glow,
-        shrink: o.shrink
-      });
+      po.vx = Math.cos(a) * sp;
+      po.vy = Math.sin(a) * sp;
+      po.life = (o.life || 0.55) * (0.6 + FXRng() * 0.8);
+      po.size = (o.size || 4) * (0.6 + FXRng() * 0.8);
+      po.color = Array.isArray(color) ? color[Math.floor(FXRng() * color.length)] : color;
+      po.grav = o.grav == null ? 340 : o.grav;
+      po.drag = o.drag == null ? 2.2 : o.drag;
+      po.rot = FXRng() * TAU;
+      po.vr = (FXRng() - 0.5) * 12;
+      po.glow = o.glow;
+      po.shrink = o.shrink;
+      this.spawn(kind, x + (FXRng() - 0.5) * (o.radius || 8), y + (FXRng() - 0.5) * (o.radius || 8), po);
     }
   },
 
@@ -146,7 +154,7 @@ const Particles = {
       if (!p.active) continue;
       p.px = p.x; p.py = p.y;
       p.life -= dt;
-      if (p.life <= 0) { p.active = false; continue; }
+      if (p.life <= 0) { p.active = false; this.free.push(p); continue; }
       if (p.drag) {
         const d = Math.exp(-p.drag * dt);
         p.vx *= d; p.vy *= d;
@@ -180,7 +188,7 @@ const Particles = {
       if (x < -60 || x > 1980 || y < -60 || y > 1140) continue;
       const t = p.life / p.maxLife;
       ctx.globalAlpha = p.alpha * Math.min(1, t * 2.2);
-      if (p.glow) { ctx.shadowColor = p.color; ctx.shadowBlur = 14; } else { ctx.shadowBlur = 0; }
+      if (p.glow && this.lod >= 1) { ctx.shadowColor = p.color; ctx.shadowBlur = 14; } else { ctx.shadowBlur = 0; }
       switch (p.kind) {
         case 'dot':
           ctx.fillStyle = p.color;
@@ -188,28 +196,22 @@ const Particles = {
           ctx.arc(x, y, p.size * (p.shrink ? (0.4 + t * 0.6) : 1), 0, TAU);
           ctx.fill();
           break;
-        case 'shard':
-          ctx.save();
-          ctx.translate(x, y);
-          ctx.rotate(p.rot);
+        case 'shard': {
+          const c = Math.cos(p.rot), s = Math.sin(p.rot);
           ctx.fillStyle = p.color;
           ctx.beginPath();
-          ctx.moveTo(-p.size, p.size * 0.6);
-          ctx.lineTo(0, -p.size);
-          ctx.lineTo(p.size * 0.8, p.size * 0.4);
+          ctx.moveTo(-p.size * c - p.size * 0.6 * s, -p.size * s + p.size * 0.6 * c);
+          ctx.lineTo(p.size * s, -p.size * c);
+          ctx.lineTo(p.size * 0.8 * c - p.size * 0.4 * s, p.size * 0.8 * s + p.size * 0.4 * c);
           ctx.closePath();
           ctx.fill();
-          ctx.restore();
           break;
+        }
         case 'leaf':
-          ctx.save();
-          ctx.translate(x, y);
-          ctx.rotate(p.rot);
           ctx.fillStyle = p.color;
           ctx.beginPath();
-          ctx.ellipse(0, 0, p.size, p.size * 0.5, 0, 0, TAU);
+          ctx.ellipse(x, y, p.size, p.size * 0.5, p.rot, 0, TAU);
           ctx.fill();
-          ctx.restore();
           break;
         case 'smoke':
           ctx.fillStyle = p.color;
@@ -233,29 +235,25 @@ const Particles = {
           ctx.arc(x, y, p.size + (1 - t) * 44, 0, TAU);
           ctx.stroke();
           break;
-        case 'coin':
-          ctx.save();
-          ctx.translate(x, y);
-          ctx.rotate(Math.sin(p.rot) * 0.8);
+        case 'coin': {
+          const spin = Math.sin(p.rot) * 0.8;
           ctx.fillStyle = PAL.gold;
-          ctx.beginPath(); ctx.ellipse(0, 0, p.size, p.size * 0.72, 0, 0, TAU); ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(x, y, p.size, p.size * 0.72, spin, 0, TAU);
+          ctx.fill();
           ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2; ctx.stroke();
-          ctx.restore();
           break;
+        }
         case 'star':
-          ctx.save();
-          ctx.translate(x, y);
-          ctx.rotate(p.rot);
           ctx.fillStyle = p.color;
           ctx.beginPath();
           for (let k = 0; k < 8; k++) {
             const r = k % 2 ? p.size * 0.32 : p.size;
-            const a = (k / 8) * TAU;
-            const px = Math.cos(a) * r, py = Math.sin(a) * r;
+            const a = (k / 8) * TAU + p.rot;
+            const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
             if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
           }
           ctx.closePath(); ctx.fill();
-          ctx.restore();
           break;
         default: break;
       }

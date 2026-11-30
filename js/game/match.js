@@ -8,6 +8,9 @@ const DIFFICULTIES = {
 };
 
 const SIM_STEP = 1 / 60;
+/* Beyond this many live Bramblekin the renderer switches to baked sprites
+   and cheap status bars. Normal waves never reach it. */
+const SWARM_THRESHOLD = 150;
 
 function shakeScreen(amount) {
   if (typeof Game !== 'undefined' && Game.addShake) Game.addShake(amount);
@@ -28,9 +31,11 @@ class Match {
     this.fortressHurt = 0;
 
     this.enemies = [];
+    this.enemyPool = [];
     this.towers = [];
     this.puddles = [];
     this.fx = [];
+    this.swarm = false;
 
     this.time = 0;
     this.acc = 0;
@@ -133,7 +138,9 @@ class Match {
       for (let j = 0; j < this.enemies.length; j++) {
         const e = this.enemies[j];
         if (!e.active || e.air) continue;
-        if (Util.dist(e.x, e.y, p.x, p.y) <= p.r + e.radius * 0.4) {
+        const dx = e.x - p.x, dy = e.y - p.y;
+        const reach = p.r + e.radius * 0.4;
+        if (dx * dx + dy * dy <= reach * reach) {
           e.applySlow(p.slow, 0.3, this);
         }
       }
@@ -151,12 +158,22 @@ class Match {
     for (let i = 0; i < this.fx.length; i++) this.fx[i].life -= dt;
     if (this.fx.length) this.fx = this.fx.filter((f) => f.life > 0);
 
+    // Clear any projectile still pointing at an enemy killed earlier in this
+    // tick (possibly before that projectile was visited) before resetting it.
+    Projectiles.dropDeadTargets();
+
     // Clean up dead enemies (in place, no allocation)
     let write = 0;
     for (let i = 0; i < this.enemies.length; i++) {
-      if (this.enemies[i].active) this.enemies[write++] = this.enemies[i];
+      const e = this.enemies[i];
+      if (e.active) this.enemies[write++] = e;
+      else this.recycleEnemy(e);
     }
     this.enemies.length = write;
+
+    // One owner for the render tier: the scene reads this during draw.
+    this.swarm = this.enemies.length > SWARM_THRESHOLD;
+    Particles.lod = this.swarm ? 0.45 : 1;
 
     // Wave completion
     if (this.state === 'wave' && this.spawnIdx >= this.spawnQueue.length && !this.anyEnemyAlive()) {
@@ -297,10 +314,21 @@ class Match {
   }
 
   /* ------------------------------ spawning ------------------------------ */
+  takeEnemy() {
+    return this.enemyPool.pop() || new Enemy();
+  }
+
+  /** Reuse dead enemy objects. `Projectiles.dropDeadTargets` runs immediately
+      before this, so homing shots never read a reset position. */
+  recycleEnemy(e) {
+    e.reset();
+    if (this.enemyPool.length < 600) this.enemyPool.push(e);
+  }
+
   spawnEnemy(type, lane, dist) {
     const def = ENEMIES[type];
     if (!def) return null;
-    const e = new Enemy();
+    const e = this.takeEnemy();
     e.init(def, type, this, lane, dist, this.currentWave || { hpMul: 1, bossHpMul: 1 }, {});
     this.enemies.push(e);
     return e;
@@ -310,7 +338,7 @@ class Match {
     const def = ENEMIES[type];
     if (!def) return null;
     const wave = waveOverride || this.currentWave || { hpMul: 1, bossHpMul: 1 };
-    const e = new Enemy();
+    const e = this.takeEnemy();
     e.init(def, type, this, lane, dist, wave, {});
     this.enemies.push(e);
     Particles.burst(e.x, e.y, { count: 6, color: def.color, speed: 80, size: 4, life: 0.5 });
@@ -324,7 +352,10 @@ class Match {
     this.stats.damage += dealt;
     if (opts && opts.source) opts.source.damageDealt += dealt;
     const numbersOn = !(typeof Game !== 'undefined' && Game.settings && Game.settings.damageNumbers === false);
-    const big = numbersOn && (dealt >= 5 || (opts && opts.crit));
+    // In a dense swarm, only notable hits get floating text; readable, and it
+    // keeps per-frame text rendering bounded when dozens of pigs fire at once.
+    const floor = this.swarm ? 35 : 5;
+    const big = numbersOn && (dealt >= floor || (opts && opts.crit));
     if (big) {
       const colour = (opts && opts.crit) ? PAL.gold : (dealt < amount * 0.55 ? '#C2CBD1' : PAL.paper);
       Particles.number(e.x + (FXRng() - 0.5) * 16, e.y - e.radius - 6, (opts && opts.crit ? Math.round(dealt) + '!' : Math.round(dealt)), colour, dealt >= 90 ? 30 : 22, { life: 0.7, vy: -70 });
@@ -340,8 +371,11 @@ class Match {
       const e = this.enemies[i];
       if (!e.active || e.hidden) continue;
       if (e.air && opts.airOk === false) continue;
-      const d = Util.dist(x, y, e.x, e.y);
-      if (d > radius + e.radius * 0.4) continue;
+      const dx = e.x - x, dy = e.y - y;
+      const reach = radius + e.radius * 0.4;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > reach * reach) continue;
+      const d = Math.sqrt(d2);
       const falloff = 1 - Util.clamp01(d / (radius + 0.001)) * 0.45;
       this.damageEnemy(e, amount * falloff, opts);
     }
@@ -540,7 +574,9 @@ class Match {
       for (let i = 0; i < this.enemies.length; i++) {
         const e = this.enemies[i];
         if (!e.active) continue;
-        if (Util.dist(e.x, e.y, x, y) <= radius + e.radius) {
+        const dx = e.x - x, dy = e.y - y;
+        const reach = radius + e.radius;
+        if (dx * dx + dy * dy <= reach * reach) {
           this.damageEnemy(e, 95, { pierce: true, color: PAL.cream });
           if (e.active) e.applyStun(1.3, this);
         }
@@ -557,7 +593,9 @@ class Match {
       for (let i = 0; i < this.enemies.length; i++) {
         const e = this.enemies[i];
         if (!e.active) continue;
-        if (Util.dist(e.x, e.y, x, y) <= radius + e.radius) {
+        const dx = e.x - x, dy = e.y - y;
+        const reach = radius + e.radius;
+        if (dx * dx + dy * dy <= reach * reach) {
           this.damageEnemy(e, 70, { pierce: true, color: PAL.mud });
           if (e.active) e.applySlow(0.45, 4, this);
         }

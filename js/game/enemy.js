@@ -38,6 +38,8 @@ class Enemy {
   constructor() {
     this.active = false;
     this.id = 0;
+    // Reused every frame so a swarm does not allocate options per enemy.
+    this.render = { t: 0, scale: 1, phase: 0, blink: false, hurt: false, rushing: false, alpha: 1, type: '' };
     this.reset();
   }
 
@@ -53,6 +55,7 @@ class Enemy {
     this.radius = 16;
     this.air = false;
     this.boss = false;
+    this.miniBoss = false;
     this.gold = 0;
     this.leak = 1;
     this.hidden = false;
@@ -74,6 +77,9 @@ class Enemy {
     this.lastDamaged = -99;
     this.spawnT = 0;
     this.dmgMul = 1;
+    this.anim = 0;
+    this.angle = 0;
+    this.now = 0;
   }
 
   init(def, type, match, lane, dist, wave, opts) {
@@ -158,7 +164,7 @@ class Enemy {
         const tick = this.burnDps * 0.25;
         this.hp -= tick;
         match.stats.damage += tick;
-        if (FXRng() < 0.5) {
+        if (FXRng() < (match.swarm ? 0.18 : 0.5)) {
           Particles.spawn('dot', this.x + (FXRng() - 0.5) * this.radius, this.y - this.radius * 0.4, {
             vx: (FXRng() - 0.5) * 20, vy: -50 - FXRng() * 30, life: 0.4,
             size: 3 + FXRng() * 3, color: FXRng() < 0.5 ? PAL.flame : PAL.gold, grav: -30, drag: 1
@@ -197,7 +203,8 @@ class Enemy {
         for (let i = 0; i < match.enemies.length; i++) {
           const e = match.enemies[i];
           if (!e.active || e === this) continue;
-          if (Util.dist(e.x, e.y, this.x, this.y) <= this.def.heal.radius && e.hp < e.maxHp) {
+          const dx = e.x - this.x, dy = e.y - this.y;
+          if (dx * dx + dy * dy <= this.def.heal.radius * this.def.heal.radius && e.hp < e.maxHp) {
             e.hp = Math.min(e.maxHp, e.hp + this.def.heal.amount * (match.diff.hp || 1));
             healed++;
           }
@@ -264,7 +271,7 @@ class Enemy {
     return dmg;
   }
 
-  draw(ctx, alpha, t) {
+  draw(ctx, alpha, t, swarm) {
     if (!this.active) return;
     const x = Util.lerp(this.px, this.x, alpha);
     const y = Util.lerp(this.py, this.y, alpha);
@@ -274,76 +281,103 @@ class Enemy {
     Draw.shadowEllipse(x, shadowY, this.radius * (this.air ? 0.8 : 1.15), this.radius * 0.42, this.air ? 0.5 : 0.85);
 
     const blink = Math.sin(t * 2.4 + this.phase) > 0.975;
+    const useSprite = swarm && !def.boss;
+    const ro = this.render;
+    ro.t = t + this.bob;
+    ro.scale = def.boss ? 1.45 : 1;
+    ro.phase = this.phase;
+    ro.blink = blink;
+    ro.hurt = this.hitFlash > 0;
+    ro.rushing = def.tags.indexOf('fast') >= 0;
+    ro.alpha = 1;
+    ro.type = this.type;
     ctx.save();
     let a = 1;
     if (this.hidden) a = 0.35;
     if (this.air) a *= 0.98;
     ctx.globalAlpha = a;
-    if (this.hitFlash > 0) {
-      ctx.filter = 'brightness(1.9) saturate(0.5)';
+    if (useSprite) {
+      Art.enemySwarm(ctx, def, x, y, ro);
+    } else {
+      Art.enemy(ctx, def, x, y, ro);
     }
-    Art.enemy(ctx, def, x, y, {
-      t: t + this.bob,
-      scale: def.boss ? 1.45 : 1,
-      phase: this.phase,
-      blink: blink,
-      hurt: this.hitFlash > 0,
-      rushing: def.tags.indexOf('fast') >= 0,
-      alpha: 1
-    });
+    // Additive flash is far cheaper than ctx.filter and reads clearly at any size.
+    if (this.hitFlash > 0) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = a * Math.min(1, this.hitFlash / 0.09) * 0.32;
+      ctx.fillStyle = '#FFF6E9';
+      ctx.beginPath();
+      ctx.ellipse(x, y, this.radius * 0.72, this.radius * 0.72, 0, 0, TAU);
+      ctx.fill();
+    }
     ctx.restore();
 
-    // Status effects
+    // Status effects — one state save, and fewer shapes when the road is dense.
     const now = this.now == null ? 0 : this.now;
-    if (now < this.slowUntil) {
+    const showSlow = now < this.slowUntil;
+    const showBurn = now < this.burnUntil;
+    const showStun = now < this.stunUntil;
+    if (showSlow || showBurn || showStun) {
       ctx.save();
-      ctx.globalAlpha = 0.8;
-      ctx.strokeStyle = PAL.frost;
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash([5, 5]);
-      ctx.beginPath();
-      ctx.ellipse(x, y + 16, this.radius * 1.05, this.radius * 0.45, 0, 0, TAU);
-      ctx.stroke();
+      if (showSlow) {
+        ctx.globalAlpha = swarm ? 0.5 : 0.8;
+        ctx.strokeStyle = PAL.frost;
+        ctx.lineWidth = swarm ? 2 : 2.5;
+        if (!swarm) ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.ellipse(x, y + 16, this.radius * 1.05, this.radius * 0.45, 0, 0, TAU);
+        ctx.stroke();
+        if (!swarm) ctx.setLineDash([]);
+      }
+      if (showBurn) {
+        const flames = swarm ? 1 : 3;
+        ctx.globalAlpha = 0.65;
+        for (let i = 0; i < flames; i++) {
+          const fy = y - this.radius - 4 - i * 5;
+          ctx.fillStyle = i === 0 ? PAL.gold : PAL.flame;
+          ctx.beginPath();
+          ctx.ellipse(x + Math.sin(t * 8 + i * 2) * 5, fy, 4 - i * 0.6, 7 - i, 0, 0, TAU);
+          ctx.fill();
+        }
+      }
+      if (showStun) {
+        ctx.globalAlpha = 1;
+        const stars = swarm ? 1 : 3;
+        for (let i = 0; i < stars; i++) {
+          const a2 = t * 3 + i * (TAU / 3);
+          Draw.starIcon(x + Math.cos(a2) * 13, y - this.radius - 16 + Math.sin(a2) * 4, 4.5, PAL.gold);
+        }
+      }
       ctx.restore();
     }
-    if (now < this.burnUntil) {
-      for (let i = 0; i < 3; i++) {
-        const fy = y - this.radius - 4 - i * 5;
-        ctx.save();
-        ctx.globalAlpha = 0.65;
-        ctx.fillStyle = i === 0 ? PAL.gold : PAL.flame;
-        ctx.beginPath();
-        ctx.ellipse(x + Math.sin(t * 8 + i * 2) * 5, fy, 4 - i * 0.6, 7 - i, 0, 0, TAU);
-        ctx.fill();
-        ctx.restore();
-      }
-    }
-    if (now < this.stunUntil) {
-      for (let i = 0; i < 3; i++) {
-        const a2 = t * 3 + i * (TAU / 3);
-        const sx2 = x + Math.cos(a2) * 13;
-        const sy2 = y - this.radius - 16 + Math.sin(a2) * 4;
-        Draw.starIcon(sx2, sy2, 4.5, PAL.gold);
-      }
-    }
 
-    // Health bar (only once damaged)
+    // Health bar (only once damaged). Swarms use two plain rects per enemy.
     if (this.hp < this.maxHp - 0.01) {
       const bw = Math.max(30, this.radius * 1.9);
       const bh = this.boss ? 9 : 6;
       const bx = x - bw / 2;
       const by = y - this.radius - (this.boss ? 34 : 24) - (this.air ? 12 : 0);
-      Draw.roundRect(bx, by, bw, bh, bh / 2);
-      ctx.fillStyle = 'rgba(36,26,32,0.7)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(36,26,32,0.9)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
       const frac = Util.clamp01(this.hp / this.maxHp);
-      if (frac > 0) {
-        Draw.roundRect(bx + 1.5, by + 1.5, Math.max(2, (bw - 3) * frac), bh - 3, (bh - 3) / 2);
-        ctx.fillStyle = this.boss ? PAL.gold : (frac > 0.5 ? PAL.heal : frac > 0.25 ? PAL.gold : PAL.danger);
+      const fill = this.boss ? PAL.gold : (frac > 0.5 ? PAL.heal : frac > 0.25 ? PAL.gold : PAL.danger);
+      if (swarm && !this.boss) {
+        ctx.fillStyle = 'rgba(36,26,32,0.7)';
+        ctx.fillRect(bx, by, bw, bh);
+        if (frac > 0) {
+          ctx.fillStyle = fill;
+          ctx.fillRect(bx + 1, by + 1, Math.max(1, (bw - 2) * frac), bh - 2);
+        }
+      } else {
+        Draw.roundRect(bx, by, bw, bh, bh / 2);
+        ctx.fillStyle = 'rgba(36,26,32,0.7)';
         ctx.fill();
+        ctx.strokeStyle = 'rgba(36,26,32,0.9)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        if (frac > 0) {
+          Draw.roundRect(bx + 1.5, by + 1.5, Math.max(2, (bw - 3) * frac), bh - 3, (bh - 3) / 2);
+          ctx.fillStyle = fill;
+          ctx.fill();
+        }
       }
     }
   }

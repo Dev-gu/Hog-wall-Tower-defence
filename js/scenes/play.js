@@ -1,6 +1,8 @@
 'use strict';
 /* HOGWALL — the match scene: world, HUD, dock, tower panel, overlays. */
 
+const drawDepth = (a, b) => a.y - b.y;
+
 const PlayScene = {
   enter(opts) {
     opts = opts || {};
@@ -20,6 +22,8 @@ const PlayScene = {
     this.starTimer = 0;
     this.radial = null;
     this.drawList = [];
+    this.drawPool = [];
+    this.drawCount = 0;
     this.terrain = Art.terrain(this.level);
     this.scenery = Art.scatter(this.level);
     this.dGold = this.match.gold;
@@ -40,6 +44,7 @@ const PlayScene = {
 
   exit() {
     Audio.setIntensity(0);
+    Particles.lod = 1;
   },
 
   onBlur() {
@@ -54,6 +59,12 @@ const PlayScene = {
   /* ------------------------------ layout ------------------------------ */
   computeLayout() {
     const S = Util.clamp(Game.settings.uiScale || 1, 0.9, 1.15);
+    const selected = this.match ? this.match.selectedPlatform : null;
+    const selectedHasTower = !!(selected && selected.tower);
+    if (this.L && this.layoutScale === S && this.layoutSelected === selected && this.layoutTower === selectedHasTower) return;
+    this.layoutScale = S;
+    this.layoutSelected = selected;
+    this.layoutTower = selectedHasTower;
     const bar = { x: 14, y: 10, w: 1892, h: 64 * S };
     const dockH = 84 * S;
     const dock = { x: 14, y: 1080 - dockH - 8, w: 1892, h: dockH };
@@ -243,8 +254,10 @@ const PlayScene = {
     for (let i = 0; i < this.match.enemies.length; i++) {
       const e = this.match.enemies[i];
       if (!e.active) continue;
-      const d = Util.dist(m.x, m.y, e.x, e.y - 6);
-      if (d < e.radius * 1.2 + 8 && d < bestD) { bestD = d; bestE = e; }
+      const dx = m.x - e.x, dy = m.y - (e.y - 6);
+      const reach = e.radius * 1.2 + 8;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < reach * reach && d2 < bestD) { bestD = d2; bestE = e; }
     }
     this.hoverEnemy = bestE;
   },
@@ -426,18 +439,22 @@ const PlayScene = {
       ctx.restore();
     }
 
-    // Entities, depth sorted with props
+    // Entities, depth sorted with props. Entries are recycled so a dense wave
+    // does not allocate a thousand throwaway objects every frame.
+    const swarm = this.match.swarm;
     const list = this.drawList;
+    const pool = this.drawPool;
     list.length = 0;
-    for (let i = 0; i < this.scenery.length; i++) list.push({ kind: 'prop', o: this.scenery[i], y: this.scenery[i].y });
+    this.drawCount = 0;
+    for (let i = 0; i < this.scenery.length; i++) this.addDrawItem('prop', this.scenery[i], this.scenery[i].y);
     for (let i = 0; i < this.level.platforms.length; i++) {
-      if (this.level.platforms[i].tower) list.push({ kind: 'tower', o: this.level.platforms[i].tower, y: this.level.platforms[i].y });
+      if (this.level.platforms[i].tower) this.addDrawItem('tower', this.level.platforms[i].tower, this.level.platforms[i].y);
     }
     for (let i = 0; i < this.match.enemies.length; i++) {
       const e = this.match.enemies[i];
-      if (e.active) list.push({ kind: 'enemy', o: e, y: e.y + (e.air ? 60 : 0) });
+      if (e.active) this.addDrawItem('enemy', e, e.y + (e.air ? 60 : 0));
     }
-    list.sort((a, b) => a.y - b.y);
+    list.sort(drawDepth);
     for (let i = 0; i < list.length; i++) {
       const item = list[i];
       if (item.kind === 'prop') {
@@ -446,16 +463,27 @@ const PlayScene = {
       } else if (item.kind === 'tower') {
         item.o.draw(ctx, this.t, { match: this.match, showAuraRing: this.match.selectedPlatform === item.o.platform });
       } else {
-        item.o.draw(ctx, this.alpha, this.t);
+        item.o.draw(ctx, this.alpha, this.t, swarm);
       }
     }
 
     this.drawTelegraphs(ctx);
     if (Game.settings.colorblind) this.drawEnemyBadges(ctx);
-    Projectiles.draw(ctx, this.alpha);
+    Projectiles.draw(ctx, this.alpha, swarm);
     this.drawFx(ctx);
     Particles.draw(ctx, this.alpha);
     ctx.restore();
+  },
+
+  /** Reuses one depth-sort entry object per entity instead of allocating. */
+  addDrawItem(kind, o, y) {
+    const i = this.drawCount++;
+    let item = this.drawPool[i];
+    if (!item) { item = { kind: '', o: null, y: 0 }; this.drawPool[i] = item; }
+    item.kind = kind;
+    item.o = o;
+    item.y = y;
+    this.drawList.push(item);
   },
 
   /* Dangerous boss attacks are telegraphed before they land. */
@@ -808,7 +836,8 @@ const PlayScene = {
     });
 
     if (isWave) {
-      const alive = this.match.enemies.filter((e) => e.active).length;
+      let alive = 0;
+      for (let i = 0; i < this.match.enemies.length; i++) if (this.match.enemies[i].active) alive++;
       const remaining = this.match.spawnQueue.length - this.match.spawnIdx;
       const total = Math.max(1, this.match.spawnQueue.length);
       Draw.text(alive + ' on the road', r.x + 16, r.y + 66, { size: 19 * S, weight: 900, fill: PAL.cream, align: 'left' });
@@ -1524,6 +1553,8 @@ const PlayScene = {
     if (this.match.selectedPlatform && !this.match.selectedPlatform.tower && !this.buildType) return;
     const m = Input.mouse;
     if (this.pointOverUI(m.x, m.y)) return;
+    // A hovered enemy can die between update and draw; pooled objects reset def.
+    if (this.hoverEnemy && (!this.hoverEnemy.active || !this.hoverEnemy.def)) this.hoverEnemy = null;
     if (this.hoverEnemy) {
       const e = this.hoverEnemy;
       const def = e.def;

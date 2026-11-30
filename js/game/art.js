@@ -1189,6 +1189,35 @@ const Art = {
   },
 
   /* ================= enemies ================= */
+  /** Baked animation frames for dense waves. Normal Bramblekin only — bosses
+      keep their full vector detail. One drawImage per enemy instead of dozens
+      of paths is the difference between 40 ms and 2 ms at 800 enemies. */
+  _enemySprites: Object.create(null),
+  _enemySpriteSize: 120,
+
+  enemySwarm(ctx, def, x, y, o) {
+    const fps = def.air ? 24 : 12;
+    let idx = Math.floor((o.t || 0) * fps + (o.phase || 0) * 2.5) % fps;
+    if (idx < 0) idx += fps;
+    const key = o.type || def.shape;
+    let frames = this._enemySprites[key];
+    if (!frames) frames = this._enemySprites[key] = [];
+    let sprite = frames[idx];
+    const size = this._enemySpriteSize;
+    if (!sprite) {
+      const c = document.createElement('canvas');
+      c.width = size; c.height = size;
+      const g = c.getContext('2d');
+      g.translate(size / 2, size / 2);
+      Art.enemy(g, def, 0, 0, {
+        t: idx / fps, scale: 1, phase: 0,
+        rushing: def.tags.indexOf('fast') >= 0
+      });
+      sprite = frames[idx] = c;
+    }
+    ctx.drawImage(sprite, x - size / 2, y - size / 2, size, size);
+  },
+
   enemy(ctx, def, x, y, o) {
     o = o || {};
     const t = o.t || 0;

@@ -21,6 +21,7 @@ No stubs, no TODOs, no placeholder art. Remaining work is optional polish, liste
 | M12 | QA pass 1 — correctness | Done | 3 critical + 5 major fixed |
 | M13 | QA pass 2 — experience | Done | Full screenshot review, UI fixes |
 | M14 | QA pass 3 — craft | Done | Docs, dead-code sweep, final look |
+| M15 | Performance — swarm spawns | Done | 800 enemies at 2.5 ms median world draw; `qa-tools/perf.js` |
 
 ## Work log
 
@@ -41,6 +42,13 @@ No stubs, no TODOs, no placeholder art. Remaining work is optional polish, liste
    badges, boss scale and telegraph, dead-binding removal, documentation.
 8. **Final look.** Re-shot title, level select, combat, colourblind and boss scenes and
    inspected each one before sign-off.
+9. **Performance pass (swarm spawns).** Profiled 800-enemy frames: 33 ms of vector path work
+   and 6 ms of per-enemy shadow gradients. Added swarm-mode baked enemy frames, a shared
+   shadow sprite, O(1) enemy/projectile/particle pools, allocation-free depth sorting,
+   simplified dense-wave status bars, batched pellet drawing and squared-distance queries.
+   Result: ~2.5 ms median world draw at 800 enemies, 5.6 ms live frame cadence. Fixed
+   pooled-tooltip, stale-projectile, side-panel-hitbox and shard-rotation regressions found
+   by the audit, and replaced the `ctx.filter` hit flash with an additive overlay.
 
 ## Numbers
 

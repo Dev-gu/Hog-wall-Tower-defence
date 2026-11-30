@@ -131,8 +131,15 @@ because nothing was spent.
 - Fixed 1920×1080 logical stage, letterboxed, DPR-aware, live resize.
 - Fixed 60 Hz simulation with interpolated rendering, clamped frame gaps, 1×/2× speed.
 - Seeded PRNG split into gameplay and visual streams; runs are reproducible.
-- Pooled projectiles, particles and damage numbers; cached static terrain layers; no
-  per-frame allocation in the hot path.
+- Pooled enemies, projectiles and particles with O(1) free lists, plus pooled damage
+  numbers; cached static terrain and shadow sprites; no per-frame entity or draw-list
+  allocation in the hot path.
+- **Swarm rendering:** above 150 live Bramblekin, normal enemies switch to baked animation
+  frames (one `drawImage` each) while bosses keep full vector detail; health bars and status
+  shapes simplify, and particle bursts scale down. In the same headless harness at 800
+  enemies, the swarm path measures **~2.5 ms median world draw** (~6.3 ms mean) versus
+  **~13.5 ms median / ~42.6 ms mean** with full vector art; live cadence is **~5.6 ms/frame**.
+  Gameplay, hitboxes, damage and targeting are unchanged.
 - Versioned save with validation, migration and an in-memory fallback.
 - Web Audio synthesis: pitch-jittered SFX through a compressed bus, plus a procedural
   two-layer score that starts on the first interaction.
@@ -189,6 +196,9 @@ node qa-tools/balance.js hogmarshal  # bot plays all 12 levels
 node qa-tools/final-look.js       # title, level select, colourblind
 node qa-tools/boss-look.js        # boss bar + stomp telegraph
 node qa-tools/file-check.js       # boots index.html over file:// and checks for errors
+node qa-tools/perf.js             # stress: spawn, sim and draw at 100/400/800 enemies
+node qa-tools/swarm-frames.js     # live rAF cadence at 400/800 enemies
+node qa-tools/pool-check.js       # pooling, stale-target and side-panel regression checks
 ```
 
 The page also self-tests without the harness:

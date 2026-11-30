@@ -116,19 +116,35 @@ const Draw = {
     if (strokeColor) { ctx.strokeStyle = strokeColor; ctx.lineWidth = lw || 4; ctx.stroke(); }
   },
 
+  _shadowSprite: null,
+
+  /** One baked radial sprite replaces a fresh gradient per shadow, which was
+      costing milliseconds once a wave had hundreds of feet on the road. */
+  shadowSprite() {
+    if (!this._shadowSprite) {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+      grad.addColorStop(0, 'rgba(36,26,32,0.46)');
+      grad.addColorStop(0.6, 'rgba(36,26,32,0.21)');
+      grad.addColorStop(1, 'rgba(36,26,32,0)');
+      g.fillStyle = grad;
+      g.beginPath();
+      g.arc(64, 64, 62, 0, TAU);
+      g.fill();
+      this._shadowSprite = c;
+    }
+    return this._shadowSprite;
+  },
+
   shadowEllipse(x, y, rx, ry, alpha) {
     const ctx = this.ctx;
-    ctx.save();
-    ctx.globalAlpha *= (alpha == null ? 1 : alpha);
-    const g = ctx.createRadialGradient(x, y, 0, x, y, Math.max(rx, ry));
-    g.addColorStop(0, 'rgba(36,26,32,0.42)');
-    g.addColorStop(0.65, 'rgba(36,26,32,0.20)');
-    g.addColorStop(1, 'rgba(36,26,32,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
-    ctx.fill();
-    ctx.restore();
+    if (rx <= 0 || ry <= 0) return;
+    const prev = ctx.globalAlpha;
+    ctx.globalAlpha = prev * (alpha == null ? 1 : alpha);
+    ctx.drawImage(this.shadowSprite(), x - rx, y - ry, rx * 2, ry * 2);
+    ctx.globalAlpha = prev;
   },
 
   /** Outline-only shape used for selection / placement so it stays crisp. */

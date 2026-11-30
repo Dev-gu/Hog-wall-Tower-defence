@@ -4,29 +4,50 @@
 const Projectiles = {
   MAX: 260,
   pool: [],
+  free: [],
 
   init() {
     if (this.pool.length) return;
+    this.free = [];
     for (let i = 0; i < this.MAX; i++) {
-      this.pool.push({
+      const p = {
         active: false, kind: 'pellet', x: 0, y: 0, px: 0, py: 0,
         target: null, tx: 0, ty: 0, speed: 600, damage: 10, splash: 0,
         pierce: false, burn: 0, burnDur: 3, mud: 0, mudDur: 0, airOk: true,
         source: null, color: PAL.cream, life: 3, arc: 0, arcH: 0, dist: 0,
         totalDist: 1, rot: 0, hitAir: true, crit: false, trail: 0
-      });
+      };
+      this.pool.push(p);
+      this.free.push(p);
     }
   },
 
   clear() {
-    for (let i = 0; i < this.pool.length; i++) this.pool[i].active = false;
+    this.free = [];
+    for (let i = 0; i < this.pool.length; i++) {
+      const p = this.pool[i];
+      p.active = false;
+      p.target = null;
+      this.free.push(p);
+    }
+  },
+
+  release(p) {
+    p.active = false;
+    p.target = null;
+    this.free.push(p);
+  },
+
+  /** Keep the last aim point when a target dies; never read a recycled x/y. */
+  dropDeadTargets() {
+    for (let i = 0; i < this.pool.length; i++) {
+      const p = this.pool[i];
+      if (p.active && p.target && !p.target.active) p.target = null;
+    }
   },
 
   fire(o) {
-    let p = null;
-    for (let i = 0; i < this.pool.length; i++) {
-      if (!this.pool[i].active) { p = this.pool[i]; break; }
-    }
+    const p = this.free.pop();
     if (!p) return null;
     p.active = true;
     p.kind = o.kind || 'pellet';
@@ -60,7 +81,7 @@ const Projectiles = {
       if (!p.active) continue;
       p.px = p.x; p.py = p.y;
       p.life -= dt;
-      if (p.life <= 0) { p.active = false; continue; }
+      if (p.life <= 0) { this.release(p); continue; }
       if (p.target && (!p.target.active || p.target.hidden)) {
         // Keep flying to the last known spot, then splash or fade.
         p.tx = p.target.x; p.ty = p.target.y;
@@ -77,7 +98,7 @@ const Projectiles = {
       if (d <= step + 10) {
         p.x = p.tx; p.y = p.ty;
         this.impact(p, match);
-        p.active = false;
+        this.release(p);
         continue;
       }
       p.x += (dx / d) * step;
@@ -86,7 +107,7 @@ const Projectiles = {
       // Trail particles for heavy shots
       p.trail -= dt;
       if (p.trail <= 0 && (p.kind === 'mud' || p.kind === 'bolt')) {
-        p.trail = 0.035;
+        p.trail = match.swarm ? 0.07 : 0.035;
         Particles.spawn('smoke', p.x, p.y, {
           vx: (FXRng() - 0.5) * 12, vy: (FXRng() - 0.5) * 12,
           life: 0.35, size: p.kind === 'mud' ? 5 : 3, color: p.kind === 'mud' ? PAL.mud : PAL.straw,
@@ -124,11 +145,35 @@ const Projectiles = {
     if (p.burn > 0 && p.target) match.applyBurn(p.target, p.burn, p.burnDur, p.source);
   },
 
-  draw(ctx, alpha) {
+  draw(ctx, alpha, swarm) {
     ctx.save();
+    // Pellets share one path and two fills in a swarm: hundreds of basic shots
+    // should not cost hundreds of save/rotate/restore pairs.
+    if (swarm) {
+      let any = false;
+      ctx.beginPath();
+      for (let i = 0; i < this.pool.length; i++) {
+        const p = this.pool[i];
+        if (!p.active || p.kind !== 'pellet') continue;
+        const ox = Util.lerp(p.px, p.x, alpha);
+        const oy = Util.lerp(p.py, p.y, alpha);
+        if (ox < -40 || ox > 1960 || oy < -40 || oy > 1120) continue;
+        ctx.moveTo(ox + 4.4, oy);
+        ctx.arc(ox, oy, 4.4, 0, TAU);
+        any = true;
+      }
+      if (any) {
+        ctx.fillStyle = PAL.stone;
+        ctx.fill();
+        ctx.strokeStyle = PAL.ink;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
     for (let i = 0; i < this.pool.length; i++) {
       const p = this.pool[i];
       if (!p.active) continue;
+      if (swarm && p.kind === 'pellet') continue;
       const ox = Util.lerp(p.px, p.x, alpha);
       const oy = Util.lerp(p.py, p.y, alpha);
       if (ox < -40 || ox > 1960 || oy < -40 || oy > 1120) continue;

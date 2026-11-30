@@ -88,8 +88,11 @@ class Tower {
       return;
     }
     this.retarget -= dt;
+    const tdx = this.target ? this.target.x - this.x : 0;
+    const tdy = this.target ? this.target.y - this.y : 0;
+    const keep = this.range + (this.target ? this.target.radius * 0.4 : 0);
     if (this.retarget <= 0 || !this.target || !this.target.active || this.target.hidden ||
-      Util.dist(this.x, this.y, this.target.x, this.target.y) > this.range + this.target.radius * 0.4) {
+      tdx * tdx + tdy * tdy > keep * keep) {
       this.target = this.findTarget(match);
       this.retarget = 0.16;
     }
@@ -114,11 +117,14 @@ class Tower {
       const e = list[i];
       if (!e.active || e.hidden) continue;
       if (e.air && !this.def.air) continue;
-      if (Util.dist(this.x, this.y - 4, e.x, e.y) > this.range + e.radius * 0.5) continue;
+      const dx = e.x - this.x, dy = e.y - (this.y - 4);
+      const reach = this.range + e.radius * 0.5;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > reach * reach) continue;
       let score;
       if (mode === 'strong') score = e.hp;
-      else if (mode === 'close') score = -Util.dist2(this.x, this.y, e.x, e.y);
-      else score = e.dist + (e.air ? 0 : 0);
+      else if (mode === 'close') score = -d2;
+      else score = e.dist;
       if (score > bestScore) { bestScore = score; best = e; }
     }
     return best;
@@ -163,7 +169,9 @@ class Tower {
         for (let i = 0; i < match.enemies.length; i++) {
           const e = match.enemies[i];
           if (!e.active || e.hidden) continue;
-          if (Util.dist(this.x, this.y, e.x, e.y) <= this.range + e.radius * 0.5) hit.push(e);
+          const dx = e.x - this.x, dy = e.y - this.y;
+          const reach = this.range + e.radius * 0.5;
+          if (dx * dx + dy * dy <= reach * reach) hit.push(e);
         }
         for (let i = 0; i < hit.length; i++) {
           const e = hit[i];
@@ -199,8 +207,10 @@ class Tower {
         for (let i = 0; i < match.enemies.length; i++) {
           const e = match.enemies[i];
           if (!e.active || e.hidden) continue;
-          if (Util.dist(this.x, this.y, e.x, e.y) > this.range + e.radius) continue;
-          const a = Util.angleTo(this.x, this.y, e.x, e.y);
+          const dx = e.x - this.x, dy = e.y - this.y;
+          const reach = this.range + e.radius;
+          if (dx * dx + dy * dy > reach * reach) continue;
+          const a = Math.atan2(dy, dx);
           if (Math.abs(Util.wrapAngle(a - this.aim)) <= arc / 2) hit.push(e);
         }
         for (let i = 0; i < hit.length; i++) {

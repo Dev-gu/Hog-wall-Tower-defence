@@ -39,6 +39,7 @@ re-verified. Limitations are listed at the end.
 | 18 | POLISH | Empty star slots added noise to every locked node | Only earned stars are drawn |
 | 19 | POLISH | Bosses were the same visual size as brutes | Boss art scaled 1.45×; badges and warning markers offset to match |
 | 20 | POLISH | Target-mode buttons and settings rows had uneven widths/spacing | Fixed widths and spacing |
+| 21 | MAJOR | Enemy pooling could leave `hoverEnemy` pointing at a recycled object whose `def` was cleared, crashing the tooltip draw | Guarded the hover reference and verified the full Playwright flow is error-free |
 
 ## Balance results (reference bot, 14-tower plan, abilities used)
 
@@ -69,9 +70,24 @@ early has more headroom, so these numbers are a floor, not a ceiling.
 
 ## Performance
 
-- Headless Chrome, 1920×1080, late wave (~60 enemies, 14 towers): **~5.6 ms** average frame
-  time, 123–180 FPS with vsync disabled, no frame spikes over 12 ms in the sample.
-- Allocation-free hot loop confirmed by a flat frame-time graph during combat.
+- Headless Chrome, 1920×1080, normal late wave (~60 enemies, 14 towers): **~5.6 ms**
+  average frame time, 123–180 FPS with vsync disabled, no frame spikes over 12 ms.
+- **Swarm stress pass:** 800 simultaneous enemies, mixed types, stationary for repeatable
+  measurement. Same harness, same run: **~2.5 ms median world draw** (~6.3 ms mean) in
+  swarm mode versus **~13.5 ms median / ~42.6 ms mean** with full vector art forced.
+- Live rAF sample of 290 frames at 400 and 800 enemies: **5.6 ms** cadence; maximum 5.7 ms
+  at 400 and 11 ms at 800 (one startup outlier). Tight-loop draw samples occasionally pause
+  ~100 ms in headless Chrome; the live cadence is the representative figure.
+- Saturated worst case (800 enemies, a third damaged and mid hit-flash, all slowed/burning/
+  stunned, 720 particles, 240 projectiles): **~5.2 ms median / ~16.2 ms mean** world draw.
+  The old `ctx.filter` hit-flash path was removed after it produced an 820 ms stall at 100
+  hit-flashed vector enemies.
+- Spawn throughput improved to ~0.3–0.5 µs/enemy with recycled objects; no per-frame enemy
+  or draw-list allocation. Tests: `qa-tools/perf.js`, `qa-tools/swarm-frames.js`,
+  `qa-tools/pool-check.js`.
+- Stress harness: `node qa-tools/perf.js` (medians and p95 at 100/400/800 enemies, clean and
+  saturated FX) and `node qa-tools/swarm-frames.js` (live cadence). Both are development-only
+  and use the installed Chrome.
 - Numbers are software-rendered headless figures; real GPUs are faster.
 
 ## Not tested (honest gaps)
@@ -92,5 +108,8 @@ early has more headroom, so these numbers are a floor, not a ceiling.
 `06-play-empty`, `07-radial`, `08-built`, `10-combat`, `13-pause`, `14-settings-ingame`,
 `15-tower-panel`, `19/20-codex`, `21-settings`, `26-victory`, `27-defeat`,
 `29-ui-scale-115-colourblind`, `31-endless`, `32-late-game`, `33-levelselect-stars`,
-`34-colorblind-badges`, `35-boss-telegraph`), plus `report.json`, `state-report.json` and
-`balance-*.json`.
+`34-colorblind-badges`, `35-boss-telegraph`, `39-swarm-360`, `40-swarm-close`), plus
+`report.json`, `state-report.json` and `balance-*.json`.
+
+Pooling regression checks: `node qa-tools/pool-check.js` covers recycled status reset,
+stale projectile targets, the side-panel hitbox after building, and free-list uniqueness.
