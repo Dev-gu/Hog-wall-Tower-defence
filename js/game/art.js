@@ -1189,31 +1189,47 @@ const Art = {
   },
 
   /* ================= enemies ================= */
-  /** Baked animation frames for dense waves. Normal Bramblekin only — bosses
-      and the Root Hulk mini-boss keep full vector detail. One drawImage per
-      enemy instead of dozens of paths is the difference between 40 ms and
-      2 ms at 800 enemies. */
+  /** Baked animation frames for dense waves, one horizontal sheet per type.
+      Normal Bramblekin only — bosses and the Root Hulk mini-boss keep full
+      vector detail. One canvas per type avoids the browser's canvas-context
+      limit that 156 tiny canvases can hit on low-end GPUs. */
   _enemySprites: Object.create(null),
+  _enemySheetFailed: Object.create(null),
   _enemySpriteSize: 120,
   swarmPrewarmed: false,
 
-  _enemySprite(def, key, idx) {
-    let frames = this._enemySprites[key];
-    if (!frames) frames = this._enemySprites[key] = [];
-    let sprite = frames[idx];
-    if (sprite) return sprite;
+  _enemySheet(def, key) {
+    const existing = this._enemySprites[key];
+    if (existing) return existing;
+    if (this._enemySheetFailed[key]) return null;
     const fps = def.air ? 24 : 12;
     const size = this._enemySpriteSize;
+    // Keep each sheet inside a 2048-pixel texture: 12 columns, two rows for
+    // 24-frame air enemies. This avoids very wide canvases on old GPUs.
+    const cols = Math.min(12, fps);
+    const rows = Math.ceil(fps / cols);
     const c = document.createElement('canvas');
-    c.width = size; c.height = size;
+    c.width = size * cols;
+    c.height = size * rows;
     const g = c.getContext('2d');
-    g.translate(size / 2, size / 2);
-    Art.enemy(g, def, 0, 0, {
-      t: idx / fps, scale: 1, phase: 0,
-      rushing: def.tags.indexOf('fast') >= 0
-    });
-    frames[idx] = c;
-    return c;
+    if (!g) { this._enemySheetFailed[key] = true; return null; }
+    for (let i = 0; i < fps; i++) {
+      const cx = (i % cols) * size;
+      const cy = Math.floor(i / cols) * size;
+      g.save();
+      g.beginPath();
+      g.rect(cx, cy, size, size);
+      g.clip();
+      g.translate(cx + size / 2, cy + size / 2);
+      Art.enemy(g, def, 0, 0, {
+        t: i / fps, scale: 1, phase: 0,
+        rushing: def.tags.indexOf('fast') >= 0
+      });
+      g.restore();
+    }
+    const sheet = { canvas: c, frames: fps, cols: cols };
+    this._enemySprites[key] = sheet;
+    return sheet;
   },
 
   enemySwarm(ctx, def, x, y, o) {
@@ -1221,13 +1237,16 @@ const Art = {
     let idx = Math.floor((o.t || 0) * fps + (o.phase || 0) * 2.5) % fps;
     if (idx < 0) idx += fps;
     const key = o.type || def.shape;
-    const sprite = this._enemySprite(def, key, idx);
+    const sheet = this._enemySheet(def, key);
+    if (!sheet) { Art.enemy(ctx, def, x, y, o); return; }
     const size = this._enemySpriteSize;
-    ctx.drawImage(sprite, x - size / 2, y - size / 2, size, size);
+    const sx = (idx % sheet.cols) * size;
+    const sy = Math.floor(idx / sheet.cols) * size;
+    ctx.drawImage(sheet.canvas, sx, sy, size, size, x - size / 2, y - size / 2, size, size);
   },
 
-  /** Build every normal enemy frame offscreen once, so the first dense wave
-      never constructs 120 px canvases in the middle of a render frame. */
+  /** Build every normal enemy sheet offscreen once, so the first dense wave
+      never constructs canvases in the middle of a render frame. */
   prewarmEnemySprites(defs) {
     const table = defs || ENEMIES;
     const keys = Object.keys(table);
@@ -1235,13 +1254,9 @@ const Art = {
     for (let k = 0; k < keys.length; k++) {
       const key = keys[k];
       const def = table[key];
-      if (!def || def.boss || def.miniBoss) continue;
-      const fps = def.air ? 24 : 12;
-      let frames = this._enemySprites[key];
-      if (!frames) frames = this._enemySprites[key] = [];
-      for (let i = 0; i < fps; i++) {
-        if (!frames[i]) { this._enemySprite(def, key, i); built++; }
-      }
+      if (!def || def.boss || def.miniBoss || this._enemySprites[key]) continue;
+      const sheet = this._enemySheet(def, key);
+      if (sheet) built += sheet.frames;
     }
     return built;
   },

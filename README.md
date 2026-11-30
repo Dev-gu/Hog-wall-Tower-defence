@@ -138,10 +138,15 @@ because nothing was spent.
   frames (one `drawImage` each) while bosses and the Root Hulk mini-boss keep full vector
   detail; health bars and status shapes simplify, and particle bursts scale down. In the
   same headless harness at 800 enemies, the swarm path measures **~2.2–2.6 ms median world
-  draw** (~6–7 ms mean) versus **~13.5–14.5 ms median / ~42 ms mean** with full vector art;
+  draw** (~6–7 ms mean) versus **~14–15 ms median / ~33–46 ms mean** with full vector art;
   live cadence is **~5.6 ms/frame**. All 156 normal-enemy frames are prewarmed once on first
-  level entry (~8 ms headless), so the first dense frame costs ~2.5 ms instead of building
+  level entry (~4–5 ms headless), so the first dense frame costs ~2.5 ms instead of building
   canvases mid-wave. Gameplay, hitboxes, damage and targeting are unchanged.
+- **Low-end safety:** the backing store is capped at 3840×2160 (about 33 MB) even on a 4K
+  DPR-2 display, where it used to ask for 7680×4320 (132 MB). Only three level terrains are
+  cached (~25 MB instead of ~100 MB), swarm art is one sheet per enemy type (12 canvases
+  rather than 156, each at most 1440×240), a sheet that cannot be allocated falls back to
+  vector art, and a fatal render error shows a reload card instead of freezing.
 - Versioned save with validation, migration and an in-memory fallback.
 - Web Audio synthesis: pitch-jittered SFX through a compressed bus, plus a procedural
   two-layer score that starts on the first interaction.

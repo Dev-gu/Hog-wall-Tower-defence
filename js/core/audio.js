@@ -91,6 +91,12 @@ const Audio = {
   /* ---------------- low level voices ---------------- */
   _tone(o) {
     if (!this.ready) return;
+    try { this._toneUnsafe(o); }
+    catch (e) { this.ready = false; this.failed = true; }
+  },
+
+  _toneUnsafe(o) {
+    if (!this.ready) return;
     const ac = this.ac;
     const t0 = ac.currentTime + (o.delay || 0);
     const dur = o.dur || 0.2;
@@ -125,6 +131,12 @@ const Audio = {
   },
 
   _noise(o) {
+    if (!this.ready) return;
+    try { this._noiseUnsafe(o); }
+    catch (e) { this.ready = false; this.failed = true; }
+  },
+
+  _noiseUnsafe(o) {
     if (!this.ready) return;
     const ac = this.ac;
     const t0 = ac.currentTime + (o.delay || 0);

@@ -349,25 +349,42 @@ const Draw = {
 
   /* ---------- cache ---------- */
   _cache: Object.create(null),
+  _cacheOrder: [],
+  /* Terrain is 8.3 MB per level. Keep only a few so a full campaign browse
+     cannot pin ~100 MB of canvases on a low-memory machine. */
+  _cacheMax: 3,
 
   /** Render a static piece of art once into an offscreen canvas. */
   cached(key, w, h, drawFn) {
-    if (!this._cache[key]) {
-      const c = document.createElement('canvas');
-      c.width = Math.max(1, Math.ceil(w));
-      c.height = Math.max(1, Math.ceil(h));
-      const g = c.getContext('2d');
-      const prev = this.ctx;
-      this.ctx = g;
-      g.translate(0, 0);
-      drawFn(g);
-      this.ctx = prev;
-      this._cache[key] = c;
+    if (this._cache[key]) {
+      const at = this._cacheOrder.indexOf(key);
+      if (at >= 0) { this._cacheOrder.splice(at, 1); this._cacheOrder.push(key); }
+      return this._cache[key];
     }
-    return this._cache[key];
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(w));
+    c.height = Math.max(1, Math.ceil(h));
+    const g = c.getContext('2d');
+    if (g) {
+      const prev = this.ctx;
+      try {
+        this.ctx = g;
+        g.translate(0, 0);
+        drawFn(g);
+      } finally {
+        this.ctx = prev;
+      }
+    }
+    this._cache[key] = c;
+    this._cacheOrder.push(key);
+    while (this._cacheOrder.length > this._cacheMax) {
+      const old = this._cacheOrder.shift();
+      if (old !== key) delete this._cache[old];
+    }
+    return c;
   },
 
-  clearCache() { this._cache = Object.create(null); }
+  clearCache() { this._cache = Object.create(null); this._cacheOrder = []; }
 };
 
 Draw.setContext(null);

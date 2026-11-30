@@ -1,8 +1,8 @@
 # HOGWALL — QA report
 
 **Verdict: ship.** No open CRITICAL or MAJOR defects. All findings below were fixed and
-re-verified, including cross-scene resets and the cold-start/mini-boss findings from the
-final audit. Limitations are listed at the end.
+re-verified, including cross-scene resets, the cold-start/mini-boss findings, and the
+low-end memory/crash hardening. Limitations are listed at the end.
 
 ## Method
 
@@ -15,6 +15,7 @@ final audit. Limitations are listed at the end.
 | State | `qa-tools/stateqa.js`: corrupt save, settings persistence, blur auto-pause, right-click cancel, unlock chain, endless score save, progress reset |
 | Balance | `qa-tools/balance.js`: bot plays all 12 levels on all three difficulties |
 | Performance | Headless Chrome, 1920×1080, late waves, frame-time overlay and 10 s sample |
+| Constraints | 4K DPR-2, 64 MB simulated GPU memory with `--disable-gpu`, and 6× CPU throttling |
 
 ## Issues found and fixed
 
@@ -45,6 +46,8 @@ final audit. Limitations are listed at the end.
 | 23 | MAJOR | Active projectiles survived a level change and could splash the next match | `Match` now clears the projectile pool on construction; `pool-check` switches levels with a live shot and asserts the pool is full |
 | 24 | MINOR | The first dense frame built 120 px sprite canvases mid-render (13.6 / 19.5 / 22.4 ms cold at 151 / 400 / 800) | Prewarm all 156 normal frames on first level entry (~8 ms); first 800-enemy frame now ~2.5 ms; `perf.js` reports prewarm cost |
 | 25 | MINOR | The Root Hulk mini-boss used swarm sprites while presented as boss-class | Excluded `miniBoss` from LOD; bosses and the mini-boss keep full vector detail |
+| 26 | MAJOR | A 4K DPR-2 display allocated a 7680×4320 canvas (132 MB), and 12 terrain canvases plus 156 sprite canvases could exhaust low-end graphics memory | Capped the backing store at 3840×2160, limited terrain to 3 LRU entries, and packed each enemy type into one sheet (12 canvases); verified with 64 MB simulated GPU memory |
+| 27 | MINOR | Any render exception stopped the animation loop and left a frozen screen; audio-node failure could abort a frame | `Game.frame` now catches exceptions and shows a reload card; sprite sheets fall back to vector art; audio failures disable audio instead of throwing |
 
 ## Balance results (reference bot, 14-tower plan, abilities used)
 
@@ -79,16 +82,21 @@ early has more headroom, so these numbers are a floor, not a ceiling.
   average frame time, 123–180 FPS with vsync disabled, no frame spikes over 12 ms.
 - **Swarm stress pass:** 800 simultaneous enemies, mixed types, stationary for repeatable
   measurement. Same harness, same run: **~2.2–2.6 ms median world draw** (~6–7 ms mean) in
-  swarm mode versus **~13.5–14.5 ms median / ~42 ms mean** with full vector art forced.
-- **Cold start:** first level entry prewarms all 156 normal-enemy frames in **~8 ms** in the
+  swarm mode versus **~14–15 ms median / ~33–46 ms mean** with full vector art forced.
+- **Cold start:** first level entry prewarms all 156 normal-enemy frames in **~4–5 ms** in the
   headless harness; the first 800-enemy frame then measures **~2.5 ms**. Before prewarming,
   the first dense frame cost 13.6 / 19.5 / 22.4 ms at 151 / 400 / 800 enemies.
 - Live rAF sample of 290 frames at 400 and 800 enemies: **5.6 ms** cadence; maximum 5.7 ms
   at 400 and 11 ms at 800 (one startup outlier). Tight-loop draw samples occasionally pause
   ~100 ms in headless Chrome; the live cadence is the representative figure.
 - Saturated worst case (800 enemies, a third damaged and mid hit-flash, all slowed/burning/
-  stunned, 720 particles, 240 projectiles): **~5.2–5.4 ms median** world draw; means of
-  13–16 ms vary with headless flush timing.
+  stunned, 720 particles, 240 projectiles): **~5.1–5.4 ms median** world draw; means of
+  13–17 ms vary with headless flush timing.
+- **Low-end safety:** the 4K/DPR-2 backing store is capped at 3840×2160 (33 MB instead of
+  132 MB), terrain holds 3 levels in an LRU (25 MB instead of 100 MB), and swarm art uses
+  12 sheets instead of 156 canvases (each at most 1440×240). Stress run with 64 MB simulated
+  GPU memory, software rendering and 6× CPU throttle: 12 level loads, 800 enemies, **no page
+  crash and no errors**.
   The old `ctx.filter` hit-flash path was removed after it produced an 820 ms stall at 100
   hit-flashed vector enemies.
 - Spawn throughput improved to ~0.3–0.5 µs/enemy with recycled objects; no per-frame enemy
@@ -103,7 +111,8 @@ early has more headroom, so these numbers are a floor, not a ceiling.
 
 - **Audio by ear.** Every SFX/music path executes without error and volumes are exposed, but
   nobody listened in this environment. The mix may need taste adjustments.
-- **Real-GPU frame pacing** and high-refresh displays.
+- **Real-GPU frame pacing** and high-refresh displays. Memory and GPU limits were simulated
+  with browser flags and a software renderer, not tested on physical low-end hardware.
 - **Touch-only devices** — taps work in Chromium emulation, but the layout is desktop-first
   and was not tuned for thumbs.
 - **Long endless runs** beyond wave ~35 (simulated, not played to exhaustion).

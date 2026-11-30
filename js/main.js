@@ -44,6 +44,8 @@ const Game = {
   pendingScene: null,
   debug: false,
   booted: false,
+  fatal: false,
+  _fatalShown: false,
   lastError: null,
   _fpsAcc: 0,
   _fpsFrames: 0,
@@ -54,7 +56,10 @@ const Game = {
     if (this.booted) return;
     this.booted = true;
     const canvas = document.getElementById('stage');
-    View.init(canvas);
+    if (!View.init(canvas)) {
+      this.showFatal(new Error('Could not create a 2D graphics context.'));
+      return;
+    }
     Draw.setContext(View.ctx);
     Input.init(canvas);
     Particles.init();
@@ -235,22 +240,28 @@ const Game = {
   },
 
   frame(now) {
-    const dtRaw = (now - this._lastTime) / 1000;
-    this._lastTime = now;
-    const dt = Math.min(0.1, Math.max(0, dtRaw));
-    this.frameMs = Util.lerp(this.frameMs, dtRaw * 1000, 0.08);
-    this._fpsAcc += dtRaw;
-    this._fpsFrames++;
-    if (this._fpsAcc >= 0.4) {
-      this.fps = this._fpsFrames / this._fpsAcc;
-      this._fpsAcc = 0;
-      this._fpsFrames = 0;
+    if (this.fatal) return;
+    try {
+      const dtRaw = (now - this._lastTime) / 1000;
+      this._lastTime = now;
+      const dt = Math.min(0.1, Math.max(0, dtRaw));
+      this.frameMs = Util.lerp(this.frameMs, dtRaw * 1000, 0.08);
+      this._fpsAcc += dtRaw;
+      this._fpsFrames++;
+      if (this._fpsAcc >= 0.4) {
+        this.fps = this._fpsFrames / this._fpsAcc;
+        this._fpsAcc = 0;
+        this._fpsFrames = 0;
+      }
+      Input.beginFrame();
+      if (Input.keyPressed('F3')) this.debug = !this.debug;
+      this.update(dt);
+      this.draw();
+      Input.endFrame();
+    } catch (e) {
+      this.showFatal(e);
+      return;
     }
-    Input.beginFrame();
-    if (Input.keyPressed('F3')) this.debug = !this.debug;
-    this.update(dt);
-    this.draw();
-    Input.endFrame();
     requestAnimationFrame((t) => this.frame(t));
   },
 
@@ -282,6 +293,36 @@ const Game = {
 
   onBlur() {
     if (this.scene && this.scene.onBlur) this.scene.onBlur();
+  },
+
+  showFatal(err) {
+    this.fatal = true;
+    const message = (err && (err.message || String(err))) || 'Unknown error';
+    this.lastError = { message: message };
+    if (window.__qa && window.__qa.errors) window.__qa.errors.push(this.lastError);
+    if (this._fatalShown || typeof document === 'undefined') return;
+    this._fatalShown = true;
+    const layer = document.createElement('div');
+    layer.id = 'fatal-msg';
+    layer.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:32px;background:#171015;color:#FFF6E9;text-align:center;font:600 17px/1.5 system-ui,sans-serif';
+    const box = document.createElement('div');
+    box.style.cssText = 'max-width:680px';
+    const title = document.createElement('h1');
+    title.textContent = 'The hollow went dark';
+    title.style.cssText = 'margin:0 0 12px;font-size:34px;color:#FFC85A';
+    const text = document.createElement('p');
+    text.textContent = 'HOGWALL hit a rendering error. Reload to try again. If it keeps happening, lower your display scale or close other tabs.';
+    text.style.cssText = 'margin:0 0 18px;opacity:.82;font-weight:500';
+    const detail = document.createElement('pre');
+    detail.textContent = message.slice(0, 300);
+    detail.style.cssText = 'margin:0 0 20px;padding:12px;border-radius:8px;background:#241A20;color:#F49C9E;white-space:pre-wrap;font:12px/1.5 monospace';
+    const button = document.createElement('button');
+    button.textContent = 'RELOAD';
+    button.style.cssText = 'padding:12px 24px;border:0;border-radius:9px;background:#FFC85A;color:#241A20;font:800 16px system-ui,sans-serif;cursor:pointer';
+    button.onclick = function () { window.location.reload(); };
+    box.appendChild(title); box.appendChild(text); box.appendChild(detail); box.appendChild(button);
+    layer.appendChild(box);
+    document.body.appendChild(layer);
   },
 
   drawDebug(ctx) {

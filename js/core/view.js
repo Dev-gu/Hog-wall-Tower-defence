@@ -4,6 +4,9 @@
 const View = {
   LOGICAL_W: 1920,
   LOGICAL_H: 1080,
+  /* A 4K backing store is plenty for this game. Without a cap, a 4K display
+     at DPR 2 asks for 7680x4320 (132 MB) and can exhaust low-end GPUs. */
+  MAX_CANVAS_PIXELS: 3840 * 2160,
   canvas: null,
   ctx: null,
   dpr: 1,
@@ -16,16 +19,23 @@ const View = {
   init(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d', { alpha: false });
+    if (!this.ctx) return false;
     this.resize();
     window.addEventListener('resize', () => this.resize());
     // Mobile orientation changes can report stale sizes for a frame.
     window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 120));
+    return true;
   },
 
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    let dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     const cssW = Math.max(320, window.innerWidth);
     const cssH = Math.max(240, window.innerHeight);
+    const rawPixels = cssW * cssH * dpr * dpr;
+    if (rawPixels > this.MAX_CANVAS_PIXELS) {
+      dpr *= Math.sqrt(this.MAX_CANVAS_PIXELS / rawPixels);
+    }
+    dpr = Math.max(0.5, dpr);
     this.dpr = dpr;
     this.cssW = cssW;
     this.cssH = cssH;
