@@ -136,7 +136,6 @@ const BASE = process.argv[2] || 'http://127.0.0.1:8731/index.html';
     Art._enemySprites = Object.create(null);
     Art._enemySheetFailed = Object.create(null);
     Art.swarmPrewarmed = false;
-    Art._terrain = null;
     Draw.clearCache();
     Draw._shadowSprite = null;
     Draw._shadowFailed = false;
@@ -146,8 +145,9 @@ const BASE = process.argv[2] || 'http://127.0.0.1:8731/index.html';
       const p2 = Game.scene;
       p2.briefing = false; p2.paused = true;
       const m3 = p2.match;
+      const lane2 = p2.level.lanes[0];
       m3.enemies.length = 0;
-      for (let i = 0; i < 200; i++) m3.spawnEnemy('sprout', lane, (i / 200) * lane.length * 0.8);
+      for (let i = 0; i < 200; i++) m3.spawnEnemy('sprout', lane2, (i / 200) * lane2.length * 0.8);
       m3.swarm = true;
       View.begin();
       p2.drawWorld(View.ctx);
@@ -160,6 +160,20 @@ const BASE = process.argv[2] || 'http://127.0.0.1:8731/index.html';
 
     return { failures, errors: Game.lastError ? [Game.lastError] : [] };
   });
+
+  // The backing store must stay under the 4096 texture limit even for wide
+  // or short-wide windows where the area cap alone would allow it.
+  const sizes = [[5120, 1440], [7680, 1080], [3440, 1440]];
+  for (const [w, h] of sizes) {
+    await page.setViewportSize({ width: w, height: h });
+    const cap = await page.evaluate(() => {
+      View.resize();
+      return { w: View.canvas.width, h: View.canvas.height, max: View.MAX_CANVAS_DIM };
+    });
+    if (cap.w > cap.max || cap.h > cap.max) {
+      result.failures.push('canvas dimension cap ' + w + 'x' + h + ': ' + JSON.stringify(cap));
+    }
+  }
 
   await browser.close();
   const pageErrors = errors.concat(result.errors.map((e) => e.message || String(e)));

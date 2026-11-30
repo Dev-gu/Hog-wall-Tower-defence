@@ -319,8 +319,11 @@ const Game = {
     const text = document.createElement('p');
     text.textContent = 'HOGWALL hit a rendering error. Reload to try again. If it keeps happening, lower your display scale or close other tabs.';
     text.style.cssText = 'margin:0 0 18px;opacity:.82;font-weight:500';
+    const canvasInfo = (typeof View !== 'undefined' && View.canvas)
+      ? '\nCanvas ' + View.canvas.width + '×' + View.canvas.height + ' · DPR ' + View.dpr.toFixed(2)
+      : '';
     const detail = document.createElement('pre');
-    detail.textContent = message.slice(0, 300);
+    detail.textContent = message.slice(0, 300) + canvasInfo;
     detail.style.cssText = 'margin:0 0 20px;padding:12px;border-radius:8px;background:#241A20;color:#F49C9E;white-space:pre-wrap;font:12px/1.5 monospace';
     const button = document.createElement('button');
     button.textContent = 'RELOAD';

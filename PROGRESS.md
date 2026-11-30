@@ -22,7 +22,7 @@ No stubs, no TODOs, no placeholder art. Remaining work is optional polish, liste
 | M13 | QA pass 2 — experience | Done | Full screenshot review, UI fixes |
 | M14 | QA pass 3 — craft | Done | Docs, dead-code sweep, final look |
 | M15 | Performance — swarm spawns | Done | 800 enemies at 2.2–2.6 ms median; 4–5 ms prewarm; `qa-tools/perf.js` |
-| M16 | Low-end crash hardening | Done | 4K canvas cap, 3-terrain LRU, 12 sprite sheets, vector/fatal fallbacks |
+| M16 | Low-end crash hardening | Done | 4K + 3840px dimension caps, 3-terrain LRU, 12 sheets, vector/fatal fallbacks |
 
 ## Work log
 
@@ -52,7 +52,8 @@ No stubs, no TODOs, no placeholder art. Remaining work is optional polish, liste
    cross-scene HUD/projectile reset and shard-rotation regressions found by the audits,
    and replaced the `ctx.filter` hit flash with an additive overlay.
 
-   Low-end follow-up: capped the backing store at 3840×2160, made terrain a 3-entry LRU,
+   Low-end follow-up: capped the backing store at 3840×2160 and 3840 px per dimension,
+   made terrain a 3-entry LRU,
    packed each enemy type into one sprite sheet, added vector fallback for failed sheets,
    disabled audio gracefully on node errors, and added a reload card for fatal render
    exceptions. Verified with software rendering, a 64 MB GPU-memory flag and 6× CPU

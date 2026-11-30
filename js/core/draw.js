@@ -144,8 +144,8 @@ const Draw = {
   shadowEllipse(x, y, rx, ry, alpha) {
     const ctx = this.ctx;
     if (rx <= 0 || ry <= 0) return;
-    const prev = ctx.globalAlpha;
-    ctx.globalAlpha = prev * (alpha == null ? 1 : alpha);
+    ctx.save();
+    ctx.globalAlpha *= (alpha == null ? 1 : alpha);
     const sprite = this.shadowSprite();
     if (sprite) {
       ctx.drawImage(sprite, x - rx, y - ry, rx * 2, ry * 2);
@@ -155,7 +155,7 @@ const Draw = {
       ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
       ctx.fill();
     }
-    ctx.globalAlpha = prev;
+    ctx.restore();
   },
 
   /** Outline-only shape used for selection / placement so it stays crisp. */
